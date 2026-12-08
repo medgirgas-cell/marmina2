@@ -358,7 +358,8 @@ async function mkKey(pass,room){const e=new TextEncoder(),km=await crypto.subtle
 async function encO(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},sKey,new TextEncoder().encode(JSON.stringify(o)))),u=new Uint8Array(12+ct.length);u.set(iv);u.set(ct,12);return b64e(u)}
 async function decO(s){const u=b64d(s),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},sKey,u.slice(12));return JSON.parse(new TextDecoder().decode(pt))}
 async function fb(path,method,body){
-  const r=await fetch(SYNC.url+'/youth/'+SYNC.room+path+'.json',{method:method||'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const tk=window.fbToken?await window.fbToken(SYNC.url):null;
+  const r=await fetch(SYNC.url+'/youth/'+SYNC.room+path+'.json'+(tk?'?auth='+encodeURIComponent(tk):''),{method:method||'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store'});
   if(!r.ok){const e=new Error('HTTP '+r.status);e.http=r.status;throw e}return r.json();
 }
 /* flatten the database into key -> string so devices can be merged key by key (3-way) */
@@ -1804,7 +1805,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='3.20.0',APP_DATE='2026-12-08';
+const APP_VER='3.21.0',APP_DATE='2026-12-08';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3244,5 +3245,6 @@ lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
 {const t=(!secOn()||ME)?upBd().filter(x=>x.b.days===0):[];if(t.length)setTimeout(()=>toast('🎂 النهاردة عيد ميلاد '+t.map(x=>x.s.name.split(' ')[0]).join(' و ')),700)}
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<script type="module" src="auth.js"></script>
 </body>
 </html>

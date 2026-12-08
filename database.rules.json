@@ -1,0 +1,36 @@
+{
+  "rules": {
+    "admins": { "$uid": { ".read": "auth != null && auth.uid === $uid" } },
+    "members": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+      }
+    },
+    "memberInfo": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins/' + auth.uid).val() === true"
+    },
+    "pending": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins/' + auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['email', 't'])"
+      }
+    },
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "youth": {
+      "$room": {
+        ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('members/' + auth.uid).val() === true)",
+        ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('members/' + auth.uid).val() === true)"
+      }
+    }
+  }
+}
