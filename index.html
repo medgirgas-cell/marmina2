@@ -458,7 +458,50 @@ body.locked header,body.locked nav,body.locked main,body.locked #navBg{display:n
   @page{size:A4;margin:8mm}
 }
 </style>
-</head>
+
+<style id="stageTreasuryAndTasksCss">
+.st-cash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}
+.st-cash-tile{background:var(--in);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;cursor:pointer;transition:transform .12s,border-color .12s}
+.st-cash-tile:hover{border-color:var(--pr);transform:translateY(-1px)}
+.st-cash-tile.on{border:2px solid var(--pr);background:color-mix(in srgb,var(--pr) 8%,var(--card))}
+.st-cash-tile .bal{font-size:18px;font-weight:800;margin:4px 0 2px}
+.st-cash-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mu);margin-top:6px}
+.tk-box{background:color-mix(in srgb,var(--in) 72%,var(--card));border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px}
+.tk-box.mine{border-color:color-mix(in srgb,var(--pr) 55%,var(--bd));background:color-mix(in srgb,var(--pr) 5%,var(--card))}
+.tk-box.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--bd));background:color-mix(in srgb,var(--okb) 35%,var(--card))}
+.tk-box.late{border-color:color-mix(in srgb,var(--no) 45%,var(--bd));background:color-mix(in srgb,var(--nob) 28%,var(--card))}
+.tk-hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.tk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:8px}
+.tk-grid textarea,.tk-note{width:100%;min-height:54px;resize:vertical;font-family:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx)}
+.tk-prog{height:8px;background:var(--bd);border-radius:999px;overflow:hidden;flex:1;min-width:90px}
+.tk-prog>i{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .25s ease}
+.tk-prog.mid>i{background:var(--wa)}
+.tk-prog.low>i{background:var(--pr)}
+.tk-chk{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.tk-chk-row{display:flex;align-items:center;gap:6px;font-size:13px;padding:3px 6px;border-radius:8px;background:var(--card);border:1px solid var(--bd)}
+.tk-chk-row.d span{text-decoration:line-through;color:var(--mu)}
+.tk-chk-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--ok);cursor:pointer;flex:none}
+.tk-stbar{display:inline-flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:var(--card)}
+.tk-stbar button{border:0;background:transparent;padding:5px 9px;font-size:12px;cursor:pointer;color:var(--tx);font-family:inherit;white-space:nowrap}
+.tk-stbar button+button{border-right:1px solid var(--bd)}
+.tk-stbar button.on.todo{background:var(--in);font-weight:700}
+.tk-stbar button.on.prog{background:var(--wab);color:var(--wa);font-weight:700}
+.tk-stbar button.on.done{background:var(--okb);color:var(--ok);font-weight:700}
+.tk-stbar button.on.miss{background:var(--nob);color:var(--no);font-weight:700}
+.tk-desc{font-size:13px;line-height:1.65;margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--card);border-right:3px solid var(--pr)}
+.tk-tools{font-size:12px;color:var(--mu);margin-top:4px}
+.tk-roles{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.tk-role-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:var(--card);border:1px solid var(--bd);font-size:12px}
+.tk-det>summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--pr2);padding:4px 0;list-style-position:inside}
+.tk-sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;margin-top:10px}
+.tk-stat{background:var(--in);border-radius:10px;padding:8px 10px;text-align:center}
+.tk-stat b{display:block;font-size:20px;line-height:1.2}
+.tk-stat span{font-size:11.5px;color:var(--mu)}
+.tk-flt-on{background:var(--pr)!important;color:#fff!important;border-color:var(--pr)!important}
+@media print{.tk-stbar,.noprint,.tk-add-chk{display:none!important}}
+</style>
+
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
 <body>
 <header>
   <div style="flex:1"><h1 id="ttl">خدمة مدارس الأحد</h1><div class="sub">الحضور • الافتقاد • التقييم الأسبوعي</div></div>
@@ -4584,6 +4627,992 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#topHomeQuick')){e.stopImmediatePropagation();state.tab='home';render();return}
   if(e.target.closest('#nav [data-tab]')||!e.target.closest('#nav'))closeMoreNav();
 },true);
+
+/* =====================================================================
+   تحديث دور أمين المرحلة:
+   1) تعيين أمين الصندوق لكل مرحلة (يطلع عليها الأمين العام + أمين المرحلة + أمين صندوق المرحلة فقط)
+   2) توزيع الأنشطة بتحديد المهام بدقة وسهولة المتابعة (تفاصيل، أدوات، موعد تجهيز، خطوات فرعية، حالة، ملاحظات متابعة)
+   ===================================================================== */
+(function(){
+  const CASH_GEN='__gen__';
+  const TK_ST={
+    todo:{lab:'لم يبدأ',ic:'⏳',cls:''},
+    prog:{lab:'جاري التجهيز',ic:'🔄',cls:'y'},
+    done:{lab:'تم الإنجاز',ic:'✅',cls:'g'},
+    miss:{lab:'لم يُنفَّذ',ic:'✗',cls:'r'}
+  };
+  const TK_PRESETS={
+    o:['تحضير الفكرة أو اللعبة','تجهيز الأدوات المطلوبة','تجربة الفقرة وضبط وقتها'],
+    h:['اختيار وترتيب الترانيم','تجهيز الكلمات أو العرض','مراجعة اللحن مع الخادم المساعد'],
+    t:['تحضير الدرس والآية','تجهيز وسيلة الإيضاح','تحضير أسئلة للمناقشة والمراجعة'],
+    v:['اختيار المقطع ومراجعته','تحميل الفيديو للتشغيل بدون نت','تجربة الصوت والشاشة'],
+    a:['شراء أو تجهيز الخامات','عمل نموذج تجريبي','تقسيم الخطوات حسب عدد المخدومين'],
+    i:['تجهيز فكرة النشاط الإبداعي','تجربة النشاط قبل الاجتماع','تجهيز الهدايا أو التحفيز']
+  };
+
+  /* تحديث وصف الأدوار والصلاحيات */
+  Object.assign(ROLE_INFO,{
+    admin:'كل الصلاحيات على جميع المراحل: المستخدمون، الإعدادات، المزامنة، الاطلاع على صناديق جميع المراحل وأمنائها، تقييم الخدام، متابعة الخطط والأنشطة، والترحيل التلقائي في عيد النيروز.',
+    stage_admin:'أمين مرحلة كاملة لمرحلته فقط: يدير مخدومي وخدام مرحلته، يعيّن أمين الصندوق لمرحلته ويطلع على صندوقها ويقفل أشهره، يوزّع الافتقاد، يضع خطة مرحلته ويحدّد المهام بدقة ويتابع تنفيذها، ويقيّم خدام مرحلته.',
+    servant:'يسجّل الحضور والتقييم والافتقاد والرسائل والهدايا داخل مرحلته، يتابع مهامه في الأنشطة ويحدّث حالة التجهيز والخطوات الفرعية، ويرى صندوق مرحلته فقط إذا عيّنه أمين المرحلة أمينًا للصندوق.',
+    viewer:'اطلاع فقط على تقارير مرحلته (أو كل المراحل) بدون تعديل وبدون تليفونات.'
+  });
+  Object.assign(ACT_PERM,{
+    cashDel:'stageCfg',
+    cashGr:'cash',
+    cashApptSave:'stageCfg',
+    cashAllXls:'cfg',
+    cashAllPrt:'cfg',
+    plView:'rep',
+    plFlt:'rep',
+    plPrint:'stageCfg',
+    plXls:'stageCfg',
+    plTkWa:'stageCfg',
+    plChkAdd:'stageCfg',
+    plChkDel:'stageCfg',
+    plChkPre:'stageCfg',
+    plTkSt:'att',
+    plTkChk:'att'
+  });
+
+  /* مزامنة إعدادات أمناء الصناديق لكل مرحلة */
+  const _prevFlat=flat;
+  flat=function(d){
+    const m=_prevFlat(d);
+    ['cashByGr','cashByGrMeta'].forEach(k=>{
+      if(d&&d.settings&&d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k]);
+    });
+    return m;
+  };
+
+  /* ---------- دوال أمين الصندوق لكل مرحلة ---------- */
+  const ensureCashCfg=()=>{
+    if(!db.settings.cashByGr||typeof db.settings.cashByGr!=='object'||Array.isArray(db.settings.cashByGr))db.settings.cashByGr={};
+    if(!db.settings.cashByGrMeta||typeof db.settings.cashByGrMeta!=='object'||Array.isArray(db.settings.cashByGrMeta))db.settings.cashByGrMeta={};
+  };
+  const cashGrLbl=g=>g===CASH_GEN?'عام (سجلات سابقة)':g;
+  const rawCashRows=()=>Object.values(cashDb()).filter(x=>x&&x.id);
+  const hasGenCash=()=>rawCashRows().some(x=>!x.gr||x.gr===CASH_GEN);
+  const cashStageServants=g=>(db.users||[]).filter(u=>u.on!==false&&u.role==='servant'&&(!g||(u.grades||[]).includes(g)));
+  const cashStageAdmins=g=>(db.users||[]).filter(u=>u.on!==false&&u.role==='stage_admin'&&(!g||(u.grades||[]).includes(g)));
+
+  function cashOwnerOf(g){
+    ensureCashCfg();
+    if(g===CASH_GEN){
+      const lid=db.settings.cashU;
+      return lid?((db.users||[]).find(u=>u.id===lid&&u.on!==false&&u.role==='servant')||null):null;
+    }
+    const id=db.settings.cashByGr[g];
+    if(!id)return null;
+    const u=(db.users||[]).find(x=>x.id===id&&x.on!==false&&x.role==='servant');
+    if(!u)return null;
+    if((u.grades||[]).length&&!u.grades.includes(g))return null;
+    return u;
+  }
+  function cashMetaOf(g){
+    ensureCashCfg();
+    return db.settings.cashByGrMeta[g]||null;
+  }
+  function cashTreasurerGrades(uid){
+    if(!uid)return [];
+    ensureCashCfg();
+    const out=GR.filter(g=>{
+      const ow=cashOwnerOf(g);
+      return ow&&ow.id===uid;
+    });
+    if(db.settings.cashU===uid&&hasGenCash())out.push(CASH_GEN);
+    return out;
+  }
+  function myCashGrades(){
+    const gen=hasGenCash();
+    if(!secOn())return GR.concat(gen?[CASH_GEN]:[]);
+    if(!ME)return [];
+    if(ME.role==='admin')return GR.concat(gen?[CASH_GEN]:[]);
+    if(ME.role==='stage_admin')return (ME.grades||[]).filter(g=>GR.includes(g));
+    if(ME.role==='servant'){
+      const mine=cashTreasurerGrades(ME.id);
+      if(db.settings.cashU===ME.id&&gen&&!mine.includes(CASH_GEN))mine.push(CASH_GEN);
+      return mine;
+    }
+    return [];
+  }
+  function canCashGrade(g){
+    if(!secOn())return true;
+    return !!(ME&&myCashGrades().includes(g));
+  }
+  function canCashManage(g){
+    if(!secOn())return true;
+    if(!ME)return false;
+    if(ME.role==='admin')return true;
+    if(ME.role==='stage_admin'&&g!==CASH_GEN)return (ME.grades||[]).includes(g);
+    return false;
+  }
+  function curCashGr(){
+    const vis=myCashGrades();
+    if(!vis.length)return '';
+    if(state.cashGr&&vis.includes(state.cashGr))return state.cashGr;
+    state.cashGr=vis[0];
+    return state.cashGr;
+  }
+  function cashEntryGr(x){return (x&&x.gr)?x.gr:CASH_GEN}
+  function cashAllOf(g){
+    const target=g||curCashGr();
+    if(!target)return [];
+    return rawCashRows()
+      .filter(x=>cashEntryGr(x)===target)
+      .sort((a,b)=>String(a.d).localeCompare(String(b.d))||(+a.t||0)-(+b.t||0)||String(a.id).localeCompare(String(b.id)));
+  }
+
+  /* توسيع can ليشمل أمين المرحلة وأمين صندوق أي مرحلة */
+  const _prevCan=can;
+  can=function(p){
+    if(!secOn())return true;
+    if(!ME)return false;
+    if(p==='cash')return myCashGrades().length>0;
+    return _prevCan(p);
+  };
+
+  /* تحديث شارة الهوية في الهيدر لتوضح المرحلة لمن هو أمين صندوق */
+  const _prevApplyRoleUI=applyRoleUI;
+  applyRoleUI=function(){
+    _prevApplyRoleUI();
+    const w=$('#whoami');
+    if(secOn()&&ME&&w&&ME.role==='servant'){
+      const tgs=cashTreasurerGrades(ME.id);
+      if(tgs.length){
+        const tag=' • أمين صندوق: '+tgs.map(cashGrLbl).join('، ');
+        const base=w.innerHTML.replace(/ • أمين الصندوق/g,'');
+        w.innerHTML=base.replace(/\)$/,'')+esc(tag)+')';
+      }
+    }
+  };
+
+  /* ربط دوال الصندوق بالمرحلة المحددة */
+  cashAll=function(){return cashAllOf(curCashGr())};
+
+  function cashCloseKey(m,g){
+    const target=g||curCashGr();
+    if(target===CASH_GEN)return 'close_'+m;
+    return 'close_'+target+'_'+m;
+  }
+  cashClosed=function(d,g){
+    const m=String(d).slice(0,7),target=g||curCashGr(),dbC=cashDb();
+    return dbC[cashCloseKey(m,target)]||(target===CASH_GEN?dbC['close_'+m]:null)||null;
+  };
+  cashAdj=function(m,x,g){
+    const target=g||curCashGr(),k='adj_'+uid();
+    cashDb()[k]={adj:m,adjGr:target,t:Date.now(),by:meName(),x};
+  };
+  cashGuard=function(d,what,why,g){
+    const target=g||curCashGr();
+    if(!cashClosed(d,target))return true;
+    why=(why||'').trim()||(prompt('هذا الشهر مقفل لصندوق «'+cashGrLbl(target)+'». اكتب سبب التعديل (إجباري):')||'').trim();
+    if(!why){toast('لم يتم التعديل: السبب مطلوب');return false}
+    cashAdj(d.slice(0,7),what+' — السبب: '+why,target);return true;
+  };
+
+  cashGift=function(l){
+    const n=cashR((+l.n||0)*(+l.pr||0));
+    if(!(n>0)){toast('لا يوجد سعر للهدية، فلم يُخصم شيء من الصندوق');return}
+    let gr='';
+    if(ME&&ME.role==='stage_admin'&&(ME.grades||[]).length)gr=ME.grades[0];
+    else if(state.gr&&GR.includes(state.gr))gr=state.gr;
+    else if(state.cashGr&&GR.includes(state.cashGr))gr=state.cashGr;
+    else gr=GR[0]||CASH_GEN;
+    const id='gf_'+l.id,w='شراء '+l.n+' × '+l.g;
+    cashDb()[id]={id,d:l.d,k:'out',n,c:'هدايا',w,gr,by:ME?ME.id:'',byn:meName(),t:Date.now()};
+    if(cashClosed(l.d,gr))cashAdj(l.d.slice(0,7),'خصم تلقائي بعد الإقفال: '+w+' '+cashM(n),gr);
+  };
+  cashGiftUndo=function(lid){
+    const x=cashDb()['gf_'+lid];if(!x||x.x)return;
+    x.x=1;x.xb=meName();x.xt=Date.now();x.xr='تراجع عن التوريد';
+    const g=cashEntryGr(x);
+    if(cashClosed(x.d,g))cashAdj(x.d.slice(0,7),'إلغاء تلقائي: '+x.w+' '+cashM(x.n),g);
+  };
+  cashBd=function(l){
+    const n=cashR(+l.v||0);
+    if(!(n>0)){l.cf='';return ' — ⚠ لا يوجد سعر للهدية فلم يُخصم شيء من الصندوق'}
+    if(gfFunded(l.gid)){l.cf='p';return ' — الصندوق: دُفع عند التوريد'}
+    const s=stu(l.sid);
+    const gr=(s&&s.grade&&GR.includes(s.grade))?s.grade:(ME&&ME.grades&&ME.grades[0])||GR[0]||CASH_GEN;
+    const id='gb_'+l.id,w='هدية عيد ميلاد: '+l.nm+' — '+l.g;
+    cashDb()[id]={id,d:l.d,k:'out',n,c:'هدايا',w,gr,by:ME?ME.id:'',byn:meName(),t:Date.now()};
+    l.cf='d';
+    if(cashClosed(l.d,gr))cashAdj(l.d.slice(0,7),'خصم تلقائي بعد الإقفال: '+w+' '+cashM(n),gr);
+    return ' — خُصم '+cashM(n)+' من صندوق '+gr;
+  };
+  cashBdUndo=function(lid){
+    const x=cashDb()['gb_'+lid];if(!x||x.x)return;
+    x.x=1;x.xb=meName();x.xt=Date.now();x.xr='تراجع عن تسليم هدية';
+    const g=cashEntryGr(x);
+    if(cashClosed(x.d,g))cashAdj(x.d.slice(0,7),'إلغاء تلقائي: '+x.w+' '+cashM(x.n),g);
+  };
+
+  cashSubRows=function(g){
+    const target=g||curCashGr();
+    const live=cashAllOf(target).filter(x=>!x.x&&x.p1&&x.k==='in'),M=new Map();
+    const svPool=(target===CASH_GEN)?(db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer'):(db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer'&&((u.grades||[]).includes(target)));
+    svPool.forEach(u=>M.set('u:'+u.id,{name:u.name,list:[]}));
+    live.forEach(x=>{const id=svIdOf(x),key=id?'u:'+id:'n:'+(x.svn||'');if(!M.has(key))M.set(key,{name:x.svn||'—',list:[]});M.get(key).list.push(x)});
+    const cur=today().slice(0,7),mi=m=>(+m.slice(0,4))*12+(+m.slice(5,7));
+    return [...M.values()].map(r=>{
+      r.list.sort((a,b)=>String(b.p2).localeCompare(String(a.p2))||String(b.d).localeCompare(String(a.d))||(+b.t||0)-(+a.t||0));
+      r.last=r.list[0]||null;r.late=r.last?Math.max(0,mi(cur)-mi(r.last.p2)):null;return r;
+    }).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  };
+  cashSubCard=function(){
+    const g=curCashGr(),R=cashSubRows(g);if(!R.length)return '';
+    return '<div class="card"><div class="row sp"><h3 style="margin:0">👥 اشتراكات خدام '+esc(cashGrLbl(g))+' — آخر المسدَّد</h3><span class="muted">يطلع عليها الأمين العام + أمين المرحلة + أمين صندوق المرحلة</span></div>'
+      +'<div class="tw" style="margin-top:8px"><table><tr><th>الخادم</th><th>آخر شهر مسدَّد</th><th>آخر الاشتراكات المسددة</th><th>الحالة</th></tr>'
+      +R.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+(r.last?'<b>'+esc(gfMName(r.last.p2))+'</b>':'—')+'</td><td style="text-align:right">'+(r.list.length?r.list.slice(0,3).map(x=>esc(cashPer(x))+' <span class="muted">('+cashM(x.n)+' • '+fd(x.d)+')</span>').join('<br>'):'<span class="muted">لم يسدد بعد</span>')+'</td><td>'+(!r.last?'<span class="badge r">لم يسدد</span>':(r.late>0?'<span class="badge y">متأخر '+r.late+' شهر</span>':'<span class="badge g">مسدَّد</span>'))+'</td></tr>').join('')
+      +'</table></div><p class="muted" style="margin:8px 0 0">الاشتراك الملغي لا يُحتسب. «متأخر» = عدد الأشهر بين آخر شهر مسدَّد والشهر الحالي.</p></div>';
+  };
+
+  cashStm=function(g){
+    const f=state.cf||'',t=state.ct||'',all=cashAllOf(g),live=all.filter(x=>!x.x);
+    const before=f?live.filter(x=>x.d<f):[];
+    const rows=all.filter(x=>(!f||x.d>=f)&&(!t||x.d<=t));
+    const lv=rows.filter(x=>!x.x),s=cashSum(lv),bs=cashSum(before),open=cashR(bs.i-bs.o);
+    let run=open;const lines=rows.map(x=>{if(!x.x)run+=(x.k==='in'?1:-1)*(+x.n||0);return {x,run:cashR(run)}});
+    const ts=cashSum(live);
+    return {f,t,rows,live:lv,s:{i:cashR(s.i),o:cashR(s.o)},open,close:cashR(open+s.i-s.o),lines,total:cashR(ts.i-ts.o)};
+  };
+  cashStmHtml=function(){
+    const g=curCashGr(),canDel=canCashManage(g),S=cashStm(g);
+    const box=(a,b,c)=>'<div class="card" style="background:var(--in);margin:0"><div class="muted">'+a+'</div><b style="font-size:20px">'+b+'</b>'+(c?'<div class="muted">'+c+'</div>':'')+'</div>';
+    const per=(S.f||S.t)?'الفترة: '+(S.f?'من '+fd(S.f)+' ':'')+(S.t?'إلى '+fd(S.t):''):'كل الفترات';
+    const head='<div class="card"><div class="row sp"><h3 style="margin:0">كشف حساب صندوق: '+esc(cashGrLbl(g))+'</h3><span class="muted">'+per+'</span></div>'
+      +'<div class="fg" style="margin-top:10px">'+(S.f?box('رصيد مُرحَّل',cashM(S.open),'قبل '+fd(S.f)):'')+box('إجمالي الوارد',cashM(S.s.i),'')+box('إجمالي المصروف',cashM(S.s.o),'')+box(S.t?'الرصيد في نهاية الفترة':'الرصيد الحالي',cashM(S.close),'')+'</div>'
+      +((S.f||S.t)?'<p class="muted" style="margin:8px 0 0">الرصيد الحالي الكلي للمرحلة: <b>'+cashM(S.total)+'</b></p>':'')+'</div>';
+    const body=S.lines.map(({x,run})=>{
+      const lv=!x.x,inn=x.k==='in',a=lv?cashM(x.n):'<s>'+cashM(x.n)+'</s>';
+      const delBtn=canDel?'<button class="btn sm dng" data-act="cashDel" data-id="'+x.id+'">حذف</button>':'';
+      return '<tr'+(lv?'':' style="opacity:.55"')+'><td>'+fd(x.d)+'</td><td style="text-align:right">'+(esc(x.w)||(x.p1?'':'—'))+cashSubTag(x)+(lv?'':'<div class="muted">ملغاة'+(x.xb?' بواسطة '+esc(x.xb):'')+(x.xr?' — '+esc(x.xr):'')+'</div>')+'</td><td>'+(esc(x.c)||'—')+'</td><td>'+(inn?'<b style="color:var(--ok)">'+a+'</b>':'')+'</td><td>'+(!inn?'<b style="color:var(--no)">'+a+'</b>':'')+'</td><td><b>'+(lv?cashM(run):'')+'</b></td><td class="muted">'+esc(x.byn||'')+'</td><td style="white-space:nowrap">'+(lv?'<button class="btn sm" data-act="cashVoid" data-id="'+x.id+'">إلغاء</button> ':'')+delBtn+'</td></tr>';
+    }).join('');
+    const op=S.f?'<tr><td colspan="5" style="text-align:right">رصيد مُرحَّل من قبل '+fd(S.f)+'</td><td><b>'+cashM(S.open)+'</b></td><td colspan="2"></td></tr>':'';
+    const tot=S.lines.length?'<tr><td colspan="3"><b>الإجمالي</b></td><td><b>'+cashM(S.s.i)+'</b></td><td><b>'+cashM(S.s.o)+'</b></td><td><b>'+cashM(S.close)+'</b></td><td colspan="2"></td></tr>':'';
+    const cats={};S.live.forEach(x=>{const k=x.c||'بدون بند',o=cats[k]=cats[k]||{i:0,o:0};if(x.k==='in')o.i+=+x.n||0;else o.o+=+x.n||0});
+    const ck=Object.keys(cats).sort((a,b)=>a.localeCompare(b,'ar'));
+    return head+'<div class="card">'+(S.lines.length?'<div class="tw"><table><tr><th>التاريخ</th><th>البيان</th><th>البند</th><th>وارد</th><th>مصروف</th><th>الرصيد</th><th>سجّلها</th><th></th></tr>'+op+body+tot+'</table></div><p class="muted" style="margin:8px 0 0">الحركة الملغاة تبقى ظاهرة ومشطوبة ولا تدخل في الحساب. «حذف» يزيلها نهائيًا (لأمين المرحلة أو الأمين العام فقط قبل إقفال الشهر).</p>':'<div class="empty">لا توجد حركات مسجّلة في صندوق هذه المرحلة</div>')+'</div>'
+      +(ck.length?'<div class="card"><h3 style="margin-top:0">ملخص حسب البند ('+esc(cashGrLbl(g))+')</h3><div class="tw"><table><tr><th>البند</th><th>وارد</th><th>مصروف</th><th>الصافي</th></tr>'+ck.map(k=>'<tr><td>'+esc(k)+'</td><td>'+cashM(cats[k].i)+'</td><td>'+cashM(cats[k].o)+'</td><td><b>'+cashM(cats[k].i-cats[k].o)+'</b></td></tr>').join('')+'</table></div></div>':'');
+  };
+
+  cashRep=function(m,year,g){
+    const target=g||curCashGr(),p=year?m.slice(0,4):m,live=cashAllOf(target).filter(x=>!x.x),cur=live.filter(x=>String(x.d).startsWith(p)),bf=cashSum(live.filter(x=>String(x.d).slice(0,p.length)<p)),s=cashSum(cur),open=cashR(bf.i-bf.o);
+    const cats={};cur.forEach(x=>{const k=CASH_CATS.includes(x.c)?x.c:'أخرى',o=cats[k]=cats[k]||{i:0,o:0};o[x.k==='in'?'i':'o']+=+x.n||0});
+    const sheets=[{name:'الملخص',rows:[['المرحلة',cashGrLbl(target)],['البيان','المبلغ'],['رصيد أول المدة',open],['إجمالي الوارد',cashR(s.i)],['إجمالي المنصرف',cashR(s.o)],['رصيد آخر المدة',cashR(open+s.i-s.o)]]},
+      {name:'البنود',rows:[['البند','وارد','منصرف']].concat(Object.keys(cats).map(k=>[k,cashR(cats[k].i),cashR(cats[k].o)]))}];
+    if(year){let b=open;sheets.push({name:'الشهور',rows:[['الشهر','وارد','منصرف','الرصيد']].concat([...new Set(cur.map(x=>x.d.slice(0,7)))].sort().map(mm=>{const t=cashSum(cur.filter(x=>x.d.startsWith(mm)));b+=t.i-t.o;return [mm,cashR(t.i),cashR(t.o),cashR(b)]}))})}
+    const c=cashClosed(m,target),status=year?'':(c?'معتمد من '+c.by:'غير معتمد بعد');
+    return {title:(year?'التقرير السنوي ':'التقرير الشهري ')+cashGrLbl(target)+' — '+p,status,sheets};
+  };
+  cashLogHtml=function(m,g){
+    const target=g||curCashGr(),c=cashClosed(m,target);if(!c)return '<p class="muted">الشهر مفتوح.</p>';
+    const now=cashSum(cashAllOf(target).filter(x=>!x.x&&x.d.startsWith(m)));
+    const adj=Object.values(cashDb()).filter(x=>x&&x.adj===m&&(x.adjGr===target||(!x.adjGr&&target===CASH_GEN))).sort((a,b)=>a.t-b.t);
+    const diff=cashR(now.i)!==c.i||cashR(now.o)!==c.o;
+    return '<p>اعتمده <b>'+esc(c.by)+'</b> في '+new Date(c.at).toLocaleDateString('ar-EG')+'. المعتمد: وارد '+cashM(c.i)+'، منصرف '+cashM(c.o)+'</p>'+(diff?'<p><span class="badge y">⚠</span> الأرقام الحالية تختلف عن المعتمدة: وارد '+cashM(now.i)+'، منصرف '+cashM(now.o)+'</p>':'')+'<b>سجل التعديل بعد الإقفال</b>'+(adj.map(a=>'<p>'+new Date(a.t).toLocaleString('ar-EG')+' — <b>'+esc(a.by)+'</b>: '+esc(a.x)+'</p>').join('')||'<p class="muted">لا توجد تعديلات</p>');
+  };
+  cashPrintHtml=function(){
+    const g=curCashGr(),S=cashStm(g),ow=cashOwnerOf(g),adms=g===CASH_GEN?[]:cashStageAdmins(g);
+    const per=(S.f||S.t)?'من '+(S.f?fd(S.f):'البداية')+' إلى '+(S.t?fd(S.t):fd(today())):'كل الفترات حتى '+fd(today());
+    const rows=S.lines.filter(l=>!l.x.x).map(({x,run})=>'<tr><td>'+fd(x.d)+'</td><td style="text-align:right">'+(esc(x.w)||(x.p1?'':'—'))+(x.p1?'<div style="font-size:11px">اشتراك '+esc(x.svn||'')+' • عن '+esc(cashPer(x))+'</div>':'')+'</td><td>'+(esc(x.c)||'—')+'</td><td>'+(x.k==='in'?cashM(x.n):'')+'</td><td>'+(x.k==='out'?cashM(x.n):'')+'</td><td>'+cashM(run)+'</td></tr>').join('');
+    const op=S.f?'<tr><td colspan="5" style="text-align:right">رصيد مُرحَّل</td><td>'+cashM(S.open)+'</td></tr>':'';
+    return '<div class="mr"><div class="mrh"><div><h1>كشف حساب صندوق: '+esc(cashGrLbl(g))+'</h1><div class="mrsub">'+esc(db.settings.cls)+' • '+per+(ow?' • أمين الصندوق: '+esc(ow.name):'')+(adms.length?' • أمين المرحلة: '+esc(adms.map(a=>a.name).join('، ')):'')+'</div></div><div class="mrd">'+fd(today())+'</div></div>'
+      +'<table class="mt"><thead><tr><th>التاريخ</th><th>البيان</th><th>البند</th><th>وارد</th><th>مصروف</th><th>الرصيد</th></tr></thead><tbody>'+op+rows+'<tr><td colspan="3"><b>الإجمالي</b></td><td><b>'+cashM(S.s.i)+'</b></td><td><b>'+cashM(S.s.o)+'</b></td><td><b>'+cashM(S.close)+'</b></td></tr></tbody></table>'
+      +'<div class="mrsig"><span>أمين الصندوق: ................................</span><span>أمين المرحلة: ................................</span><span>الأمين العام: ................................</span></div></div>';
+  };
+
+  function cashAllOverviewCard(curG){
+    if(secOn()&&(!ME||ME.role!=='admin'))return '';
+    const vis=myCashGrades();
+    let totI=0,totO=0,totB=0;
+    const tiles=vis.map(g=>{
+      const all=cashAllOf(g).filter(x=>!x.x),s=cashSum(all),bal=cashR(s.i-s.o),ow=cashOwnerOf(g);
+      totI+=s.i;totO+=s.o;totB+=bal;
+      const c=g===CASH_GEN?'#6b7385':gcOf(g,false),ct=g===CASH_GEN?'#6b7385':gcOf(g,true);
+      return '<div class="st-cash-tile'+(g===curG?' on':'')+'" data-act="cashGr" data-v="'+esc(g)+'" style="border-top:3px solid '+c+'">'
+        +'<div class="row sp" style="gap:4px"><b style="color:'+ct+';font-size:13px">'+esc(cashGrLbl(g))+'</b><span class="muted" style="font-size:11px">'+all.length+' حركة</span></div>'
+        +'<div class="bal">'+cashM(bal)+'</div>'
+        +'<div class="muted" style="font-size:11.5px">'+(ow?'💰 '+esc(ow.name):'لم يُعيَّن أمين بعد')+'</div></div>';
+    }).join('');
+    return '<div class="card"><div class="row sp"><h3 style="margin:0">📊 ملخص صناديق جميع المراحل <span class="badge g" style="margin-right:6px">الإجمالي: '+cashM(totB)+'</span></h3><span class="row"><button class="btn sm" data-act="cashAllPrt">🖨 طباعة الكل</button><button class="btn sm" data-act="cashAllXls">⬇ Excel الكل</button></span></div>'
+      +'<div class="st-cash-meta"><span>إجمالي الوارد: <b style="color:var(--ok)">'+cashM(totI)+'</b></span><span>إجمالي المصروف: <b style="color:var(--no)">'+cashM(totO)+'</b></span><span>المراحل التي بها أمين صندوق: <b>'+GR.filter(g=>!!cashOwnerOf(g)).length+' / '+GR.length+'</b></span></div>'
+      +'<div class="st-cash-grid">'+tiles+'</div></div>';
+  }
+
+  vCash=function(){
+    if(!can('cash'))return '<div class="card"><div class="empty">🔒 صندوق كل مرحلة يظهر للأمين العام وأمين المرحلة وأمين صندوق المرحلة فقط</div></div>';
+    const vis=myCashGrades(),g=curCashGr(),ow=cashOwnerOf(g),meta=cashMetaOf(g),adms=g===CASH_GEN?[]:cashStageAdmins(g);
+    const used=[...new Set(cashAllOf(g).map(x=>x.c).filter(Boolean))],cats=[...new Set(CASH_CATS.concat(used))];
+    const m=state.cm||today().slice(0,7);
+    const svPool=(g===CASH_GEN)?(db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer'):(db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer'&&(u.grades||[]).includes(g));
+    const grBar=vis.length>1?'<div class="row" style="margin-top:10px"><span class="muted">صندوق مرحلة:</span>'+vis.map(x=>{
+      const on=x===g,c=x===CASH_GEN?'#6b7385':gcOf(x,false),ct=x===CASH_GEN?'#6b7385':gcOf(x,true);
+      return '<button class="btn sm" style="'+(on?'background:'+c+';border-color:'+c+';color:#fff;font-weight:700':'border-color:color-mix(in srgb,'+ct+' 45%,var(--bd))')+'" data-act="cashGr" data-v="'+esc(x)+'">'+esc(cashGrLbl(x))+'</button>';
+    }).join('')+'</div>':'';
+    const who=!secOn()?'':(ow?'أمين صندوق '+esc(cashGrLbl(g))+': <b>'+esc(ow.name)+'</b>'+(meta&&meta.by?' <span class="muted">(عيّنه '+esc(meta.by)+(meta.at?' في '+new Date(meta.at).toLocaleDateString('ar-EG'):'')+')</span>':''):'لم يُعيَّن أمين صندوق لهذه المرحلة بعد'+(canCashManage(g)?' (يمكن تعيينه من «الإعدادات»)':''))
+      +(adms.length?' • أمين المرحلة: <b>'+esc(adms.map(a=>a.name).join('، '))+'</b>':'')
+      +' • <span>الاطلاع: <b>الأمين العام + أمين المرحلة + أمين صندوق المرحلة</b></span>';
+    const quickAppt=(secOn()&&canCashManage(g)&&g!==CASH_GEN)?' <button class="btn sm" data-act="goCashSet">⚙ تعيين/تغيير أمين الصندوق</button>':'';
+    return (secOn()&&ME&&ME.role==='admin'?cashAllOverviewCard(g):'')
+      +'<div class="card"><div class="row sp"><h2 style="margin:0">💰 صندوق مرحلة: '+esc(cashGrLbl(g))+'</h2><span class="row">'+quickAppt+'<button class="btn" data-act="cashPrint">🖨 طباعة كشف الحساب</button><button class="btn" data-act="cashCsv">⬇ تصدير CSV</button></span></div>'+grBar+(who?'<p class="muted" style="margin:8px 0 0;line-height:1.7">'+who+'</p>':'')+'</div>'
+      +'<div class="card"><h3 style="margin-top:0">➕ تسجيل حركة في صندوق '+esc(cashGrLbl(g))+'</h3>'
+      +'<div class="fg"><div><label>التاريخ</label><input type="date" id="cashD" value="'+today()+'"></div>'
+      +'<div><label>النوع</label><select id="cashK"><option value="in">💵 وارد (إيراد)</option><option value="out">💸 مصروف</option></select></div>'
+      +'<div><label>المبلغ (ج)</label><input type="number" id="cashN" min="0.01" step="0.01" inputmode="decimal" placeholder="0"></div>'
+      +'<div><label>البند</label><input id="cashC" list="cashCL" placeholder="اختر أو اكتب" maxlength="40"><datalist id="cashCL">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist></div>'
+      +'<div><label>البيان / ملاحظة</label><input id="cashW" placeholder="اختياري" maxlength="120"></div>'
+      +'<div><label>اشتراك خادم؟</label><select id="cashSub"><option value="">لا</option><option value="1">نعم — اشتراك مسدَّد</option></select></div></div>'
+      +'<div class="fg" id="cashSubF" style="display:none;margin-top:8px"><div><label>الخادم</label>'+(svPool.length?'<select id="cashSv"><option value="">— اختر —</option>'+svPool.map(u=>'<option value="'+u.id+'">'+esc(u.name)+'</option>').join('')+'</select>':'<input id="cashSv" placeholder="اسم الخادم" maxlength="40">')+'</div>'
+      +'<div><label>الاشتراك عن شهر (من)</label><input type="month" id="cashP1"></div>'
+      +'<div><label>إلى شهر (اختياري)</label><input type="month" id="cashP2"></div></div>'
+      +'<div style="margin-top:8px"><button class="btn pri" data-act="cashAdd">💾 حفظ الحركة</button> <span class="muted">لأول مرة؟ سجّل الرصيد الموجود حاليًا كوارد ببند «رصيد افتتاحي».</span></div></div>'
+      +cashSubCard()
+      +'<div class="card"><div class="row sp"><b>🔎 الفترة</b><span class="row"><label style="margin:0">من</label><input type="date" id="cashF" value="'+esc(state.cf||'')+'"><label style="margin:0">إلى</label><input type="date" id="cashT" value="'+esc(state.ct||'')+'"><button class="btn sm" data-act="cashRst">كل الفترات</button></span></div></div>'
+      +'<div id="cashStm">'+cashStmHtml()+'</div>'
+      +'<div class="card"><h3>إقفال الشهر والتقارير ('+esc(cashGrLbl(g))+')</h3><input type="month" id="cashMon" value="'+m+'">'+cashLogHtml(m,g)+'<div class="row" style="flex-wrap:wrap">'+(canCashManage(g)&&!cashClosed(m,g)?'<button class="btn pri" data-cx="close">اعتماد وإقفال الشهر</button>':'')+'<button class="btn" data-cx="pm">PDF شهري</button><button class="btn" data-cx="xm">Excel شهري</button><button class="btn" data-cx="py">PDF سنوي</button><button class="btn" data-cx="xy">Excel سنوي</button></div></div>';
+  };
+
+  cashCard=function(){
+    if(!can('cash'))return '';
+    if(secOn()&&ME&&ME.role==='admin'){
+      const all=rawCashRows().filter(x=>!x.x),s=cashSum(all),bal=cashR(s.i-s.o),ap=GR.filter(g=>!!cashOwnerOf(g)).length;
+      if(!all.length&&!ap)return '';
+      return '<div class="card"><div class="row sp"><b>💰 صناديق المراحل</b><button class="btn sm" data-act="cashOpen">متابعة الكل</button></div><div style="margin-top:6px">إجمالي الرصيد: <b>'+cashM(bal)+'</b> <span class="muted">• أمناء صندوق معيّنون: <b>'+ap+'</b> من '+GR.length+' مرحلة</span></div></div>';
+    }
+    const g=curCashGr();if(!g)return '';
+    const all=cashAllOf(g),S=cashStm(g),m=today().slice(0,7),mv=all.filter(x=>!x.x&&String(x.d).startsWith(m)),ms=cashSum(mv),ow=cashOwnerOf(g);
+    return '<div class="card"><div class="row sp"><b>💰 صندوق '+esc(cashGrLbl(g))+'</b><button class="btn sm" data-act="cashOpen">فتح الصندوق</button></div><div style="margin-top:6px">الرصيد الحالي: <b>'+cashM(S.total)+'</b> <span class="muted">• وارد هذا الشهر '+cashM(ms.i)+' • مصروف '+cashM(ms.o)+'</span>'+(ow?'<div class="muted" style="font-size:12px;margin-top:3px">أمين الصندوق: <b>'+esc(ow.name)+'</b></div>':(canCashManage(g)?'<div class="muted" style="font-size:12px;margin-top:3px">لم يُعيَّن أمين صندوق بعد — يمكنك تعيينه من الإعدادات</div>':''))+'</div></div>';
+  };
+
+  /* بطاقة تعيين أمين الصندوق لأمين المرحلة */
+  function stageCashApptCard(){
+    if(!secOn()||!ME||ME.role!=='stage_admin')return '';
+    const grs=(ME.grades||[]).filter(g=>GR.includes(g));
+    if(!grs.length)return '';
+    ensureCashCfg();
+    const blocks=grs.map(g=>{
+      const sv=cashStageServants(g),cur=db.settings.cashByGr[g]||'',ow=cashOwnerOf(g),meta=cashMetaOf(g);
+      const rows=cashAllOf(g),s=cashSum(rows.filter(x=>!x.x)),bal=cashR(s.i-s.o);
+      return '<div class="tk-box" style="margin-top:8px"><div class="row sp"><div class="row">'+grBadge2({grade:g})+' <b>صندوق '+esc(g)+'</b></div><button class="btn sm" data-act="cashOpenGr" data-v="'+esc(g)+'">💰 فتح الصندوق</button></div>'
+        +'<div class="fg" style="margin-top:8px"><div><label>أمين الصندوق المعيَّن لهذه المرحلة</label><select data-cashgr="'+esc(g)+'"><option value="">— بدون (أمين المرحلة والأمين العام فقط) —</option>'+sv.map(u=>'<option value="'+u.id+'" '+(u.id===cur?'selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select></div>'
+        +'<div style="display:flex;flex-direction:column;justify-content:center"><div class="muted" style="font-size:12px">الرصيد الحالي: <b>'+cashM(bal)+'</b> • '+rows.length+' حركة</div>'+(ow?'<div style="font-size:12.5px;margin-top:2px">الحالي: <b style="color:var(--ok)">'+esc(ow.name)+'</b>'+(meta&&meta.by?' <span class="muted">(عيّنه '+esc(meta.by)+(meta.at?' • '+new Date(meta.at).toLocaleDateString('ar-EG'):'')+')</span>':'')+'</div>':'<div class="muted" style="font-size:12px;margin-top:2px">غير معيَّن</div>')+'</div></div>'
+        +((cur&&!ow)?'<p style="margin:6px 0 0"><span class="badge y">⚠</span> الأمين المعيَّن سابقًا لم يعد خادمًا فعّالًا في هذه المرحلة. اختر أمينًا جديدًا.</p>':'')
+        +(!sv.length?'<p class="muted" style="margin:6px 0 0">لا يوجد خدام فعّالون في هذه المرحلة. أضف حساب خادم أولًا من البطاقة التالية.</p>':'')
+        +'</div>';
+    }).join('');
+    return '<div class="card"><h2>💰 تعيين أمين الصندوق للمرحلة</h2>'
+      +'<p class="muted" style="margin-top:0">اختصاصك كأمين مرحلة: تعيين أمين صندوق لمرحلتك من بين خدامها. يطلع على صندوق المرحلة: <b>الأمين العام + أمين المرحلة + أمين صندوق المرحلة</b> فقط، ويختفي تمامًا عن باقي الخدام والمشاهدين والمراحل الأخرى. عند تغيير الأمين يبقى السجل كاملًا ويستلمه الجديد تلقائيًا.</p>'
+      +blocks+'</div>';
+  }
+
+  /* تحديث بطاقة إعدادات الصندوق للأمين العام (جدول كل المراحل) */
+  cashSetCard=function(){
+    if(!can('cfg'))return '';
+    if(!secOn())return '<div class="card"><h2>💰 أمناء الصندوق لكل مرحلة</h2><p class="muted" style="margin:0">فعّل الحماية وأنشئ حسابات أمناء المراحل والخدام أولًا، ليقوم كل أمين مرحلة بتعيين أمين صندوق مرحلته (مع اطلاع الأمين العام على جميع المراحل).</p></div>';
+    ensureCashCfg();
+    const rows=GR.map(g=>{
+      const adms=cashStageAdmins(g),sv=cashStageServants(g),cur=db.settings.cashByGr[g]||'',ow=cashOwnerOf(g),meta=cashMetaOf(g);
+      const list=cashAllOf(g),s=cashSum(list.filter(x=>!x.x)),bal=cashR(s.i-s.o);
+      return '<tr><td>'+grBadge2({grade:g})+'</td><td>'+(adms.length?esc(adms.map(a=>a.name).join('، ')):'<span class="muted">—</span>')+'</td>'
+        +'<td><select data-cashgr="'+esc(g)+'" style="min-width:155px"><option value="">— غير معيَّن —</option>'+sv.map(u=>'<option value="'+u.id+'" '+(u.id===cur?'selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select>'+(meta&&meta.by?'<div class="muted" style="font-size:11px">عيّنه: '+esc(meta.by)+'</div>':'')+'</td>'
+        +'<td><b>'+cashM(bal)+'</b></td><td>'+list.length+'</td>'
+        +'<td><button class="btn sm" data-act="cashOpenGr" data-v="'+esc(g)+'">فتح</button></td></tr>';
+    }).join('');
+    const genHtml=hasGenCash()||db.settings.cashU?'<details style="margin-top:10px"><summary><b>صندوق عام / سجلات سابقة غير مصنفة بمرحلة</b></summary><div class="f" style="margin-top:8px"><label>أمين الصندوق العام (للسجلات السابقة فقط)</label><select id="cashU"><option value="">— بدون (الأمين العام فقط) —</option>'+((db.users||[]).filter(u=>u.on!==false&&u.role==='servant').map(u=>'<option value="'+u.id+'" '+(u.id===db.settings.cashU?'selected':'')+'>'+esc(u.name)+'</option>').join(''))+'</select></div></details>':'';
+    return '<div class="card"><h2>💰 أمناء الصناديق لكل مرحلة (اطلاع الأمين العام)</h2>'
+      +'<p class="muted" style="margin-top:0">لكل مرحلة أمين صندوق مستقل يعيّنه <b>أمين المرحلة</b> (ويمكن للأمين العام الاطلاع على كل الصناديق أو التعديل هنا عند الحاجة). كل صندوق مرئي فقط لـ: <b>الأمين العام + أمين المرحلة + أمين صندوق المرحلة</b>.</p>'
+      +'<div class="tw"><table><tr><th>المرحلة</th><th>أمين المرحلة</th><th>أمين الصندوق</th><th>الرصيد</th><th>الحركات</th><th></th></tr>'+rows+'</table></div>'
+      +genHtml+'</div>';
+  };
+
+  /* تحديث بطاقة الحساب والمستخدمين لعرض شارات أمناء الصندوق */
+  const _prevAccountCard=accountCard;
+  accountCard=function(){
+    let h=_prevAccountCard();
+    if(!secOn()||!ME)return h;
+    if(ME.role==='servant'){
+      const tgs=cashTreasurerGrades(ME.id);
+      if(tgs.length&&!h.includes('أمين الصندوق')){
+        h=h.replace('</p>','<br><span class="badge y">💰 أنت أمين صندوق: '+esc(tgs.map(cashGrLbl).join('، '))+' — يظهر لك تبويب «الصندوق»</span></p>');
+      }else if(tgs.length){
+        h=h.replace('أنت أمين الصندوق — يظهر لك تبويب «الصندوق»','أنت أمين صندوق: '+esc(tgs.map(cashGrLbl).join('، ')));
+      }
+    }
+    return h;
+  };
+  const _prevUsersCard=usersCard;
+  usersCard=function(){
+    const orig=_prevUsersCard();
+    const rows=db.users.map(u=>{
+      const tgs=u.role==='servant'?cashTreasurerGrades(u.id):[];
+      const badge=tgs.length?' <span class="badge y">💰 أمين صندوق: '+esc(tgs.map(cashGrLbl).join('، '))+'</span>':'';
+      return '<tr><td>'+av(u,28)+'<b>'+esc(u.name)+'</b>'+(ME&&u.id===ME.id?' <span class="muted">(أنت)</span>':'')+badge+'</td><td dir="ltr" style="text-align:right">'+esc(u.un)+'</td><td>'+badgeRole(u.role)+(uGr(u)?'<div class="muted">'+esc(uGr(u))+'</div>':'')+'</td><td>'+(u.on!==false?'<span class="badge" style="background:var(--okb);color:var(--ok)">فعّال</span>':'<span class="badge r">موقوف</span>')+'</td><td style="white-space:nowrap"><button class="btn sm" data-act="lkOpen" data-id="'+u.id+'">📲 رابط الدخول</button> <button class="btn sm" data-act="userEdit" data-id="'+u.id+'">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="'+u.id+'">حذف</button></td></tr>';
+    }).join('');
+    return orig.replace(/<div class="tw"><table>[\s\S]*?<\/table><\/div>/,'<div class="tw"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr>'+rows+'</table></div>');
+  };
+  stageUsersCard=function(){
+    if(!secOn()||!ME||ME.role!=='stage_admin')return '';
+    const list=(db.users||[]).filter(u=>u.role==='servant'&&uInMyStage(u));
+    const rows=list.map(u=>{
+      const tgs=cashTreasurerGrades(u.id).filter(g=>(ME.grades||[]).includes(g));
+      const badge=tgs.length?' <span class="badge y">💰 أمين صندوق'+((ME.grades||[]).length>1?' ('+esc(tgs.join('، '))+')':'')+'</span>':'';
+      return '<tr><td>'+av(u,28)+'<b>'+esc(u.name)+'</b>'+badge+'</td><td dir="ltr">'+esc(u.un)+'</td><td>'+((u.promo==='rise')?'<span class="badge g">صاعد مع الدفعة</span>':'<span class="badge">ثابت</span>')+'</td><td>'+(u.on!==false?'<span class="badge g">فعّال</span>':'<span class="badge r">موقوف</span>')+'</td><td><button class="btn sm" data-act="lkOpen" data-id="'+u.id+'">📲 رابط</button> <button class="btn sm" data-act="userEdit" data-id="'+u.id+'">تعديل</button> <button class="btn sm dng" data-act="userDel" data-id="'+u.id+'">حذف</button></td></tr>';
+    }).join('');
+    return '<div class="card"><h2>👥 خدام مرحلتي ('+esc((ME.grades||[]).join('، '))+')</h2><p class="muted" style="margin-top:0">يمكنك إضافة وتعديل حسابات خدام مرحلتك فقط.</p><div class="tw"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>عند الترحيل</th><th>الحالة</th><th></th></tr>'+(rows||'<tr><td colspan="5" class="muted">لا يوجد خدام مضافون بعد</td></tr>')+'</table></div><div style="margin-top:10px"><button class="btn pri" data-act="userAdd">➕ خادم جديد في مرحلتي</button></div></div>';
+  };
+
+  /* تحديث شاشة الإعدادات لتشمل تعيين أمين الصندوق لأمين المرحلة + زر تنزيل الملف المحدث */
+  const dlHtmlCard=function(){
+    return '<div class="card"><h3>💾 نسخة النظام المحدّثة</h3><p class="muted" style="margin:4px 0 8px">يمكنك تنزيل نسخة ملف HTML المستقلة المحدّثة لمشاركتها أو حفظها على الأجهزة.</p><button class="btn sm" data-act="dlAppHtml">⬇ تنزيل ملف النظام (index.html)</button></div>';
+  };
+  const _prevVSet=vSet;
+  vSet=function(){
+    if(!secOn())return _prevVSet()+dlHtmlCard();
+    if(ME&&ME.role==='stage_admin')return accountCard()+stageCashApptCard()+stageUsersCard()+dlHtmlCard();
+    return _prevVSet()+dlHtmlCard();
+  };
+
+  /* تحديث لوحة الأمين العام لتعرض أمين الصندوق ورصيده لكل مرحلة */
+  genAdminCard=function(){
+    if(secOn()&&(!ME||ME.role!=='admin'))return '';
+    const ds=sessions(),ld=ds[ds.length-1];
+    const rows=GR.map(g=>{
+      const ss=db.students.filter(s=>s.grade===g),svN=(db.users||[]).filter(u=>u.on!==false&&(u.grades||[]).includes(g)).length;
+      const p=ld?ss.filter(s=>(db.att[ld]||{})[s.id]==='P').length:0,tot=ld?ss.filter(s=>(db.att[ld]||{})[s.id]).length:0;
+      const fuO=db.fu.filter(f=>f.open&&stu(f.sid)&&stu(f.sid).grade===g).length;
+      const ow=cashOwnerOf(g),cs=cashSum(cashAllOf(g).filter(x=>!x.x)),bal=cashR(cs.i-cs.o);
+      return '<tr><td>'+grBadge2({grade:g})+'</td><td><b>'+ss.length+'</b></td><td>'+svN+'</td><td>'+(tot?Math.round(p/tot*100)+'%':'—')+'</td><td>'+(fuO?'<span class="badge r">'+fuO+'</span>':'<span class="badge g">0</span>')+'</td><td>'+(ow?'<span class="badge y">💰 '+esc(ow.name)+'</span>':'<span class="muted">—</span>')+'</td><td><a href="#" data-act="cashOpenGr" data-v="'+esc(g)+'"><b>'+cashM(bal)+'</b></a></td></tr>';
+    }).join('');
+    return '<div class="card"><h2>🏫 متابعة المراحل السبع + حضانة'+(ld?' <span class="muted">(آخر اجتماع '+fd(ld)+')</span>':'')+'</h2><div class="tw"><table><tr><th>المرحلة</th><th>الأطفال</th><th>الخدام</th><th>الحضور</th><th>افتقاد مفتوح</th><th>أمين الصندوق</th><th>رصيد الصندوق</th></tr>'+rows+'</table></div></div>';
+  };
+
+  /* أحداث الصندوق المحدّثة (معزولة حسب المرحلة) */
+  document.addEventListener('change',e=>{
+    const t=e.target;if(!t)return;
+    if(t.dataset&&t.dataset.cashgr){
+      e.stopImmediatePropagation();
+      const g=t.dataset.cashgr;
+      if(!canCashManage(g)){toast('🔒 ليس لديك صلاحية تعيين أمين صندوق لهذه المرحلة');render();return}
+      ensureCashCfg();
+      const uidVal=t.value;
+      if(!uidVal){
+        delete db.settings.cashByGr[g];
+        db.settings.cashByGrMeta[g]={by:meName(),at:Date.now()};
+        logEv('إلغاء تعيين أمين صندوق مرحلة: '+g);
+        save();render();toast('تم إلغاء تعيين أمين صندوق '+g);
+        return;
+      }
+      const u=(db.users||[]).find(x=>x.id===uidVal&&x.on!==false&&x.role==='servant');
+      if(!u){toast('اختر خادمًا فعّالًا');render();return}
+      if((u.grades||[]).length&&!u.grades.includes(g)){toast('الخادم المختار لا ينتمي لمرحلة '+g);render();return}
+      db.settings.cashByGr[g]=u.id;
+      db.settings.cashByGrMeta[g]={by:meName(),at:Date.now()};
+      logEv('تعيين أمين صندوق '+g+': '+u.name);
+      save();render();toast('تم تعيين '+u.name+' أمينًا لصندوق '+g+' ✓');
+    }else if(t.id==='cashMon'){
+      e.stopImmediatePropagation();
+      if(t.value){state.cm=t.value;render()}
+    }else if((t.id==='cashF'||t.id==='cashT')&&can('cash')){
+      e.stopImmediatePropagation();
+      state.cf=($('#cashF')||{}).value||'';state.ct=($('#cashT')||{}).value||'';
+      const b=$('#cashStm');if(b)b.innerHTML=cashStmHtml();
+    }
+  },true);
+
+  const MY_CASH_ACTS=new Set(['cashAdd','cashVoid','cashDel','cashPrint','cashCsv','cashRst','cashOpen','cashGr','cashOpenGr','goCashSet','cashAllXls','cashAllPrt']);
+  document.addEventListener('click',e=>{
+    const dlBtn=e.target.closest('[data-act="dlAppHtml"]');
+    if(dlBtn){
+      e.stopImmediatePropagation();
+      fetch('/app.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).catch(()=>fetch(location.href,{cache:'no-store'}).then(r=>r.text())).then(txt=>{dl('index.html',txt,'text/html;charset=utf-8');toast('تم تنزيل ملف النظام المحدّث ✓')}).catch(()=>{copyT(location.origin+'/app.html');toast('تعذر التنزيل التلقائي — تم نسخ رابط الملف المباشر')});
+      return;
+    }
+    const cxBtn=e.target.closest('[data-cx]');
+    if(cxBtn){
+      e.stopImmediatePropagation();
+      const g=curCashGr();if(!g||!canCashGrade(g))return;
+      const a=cxBtn.dataset.cx,m=state.cm||today().slice(0,7);
+      if(a==='close'){
+        if(!canCashManage(g)||cashClosed(m,g))return;
+        if(m>today().slice(0,7))return toast('لا يمكن إقفال شهر لم يبدأ');
+        const s=cashSum(cashAllOf(g).filter(x=>!x.x&&x.d.startsWith(m)));
+        if(!confirm('اعتماد وإقفال شهر '+m+' لصندوق «'+cashGrLbl(g)+'»:\nوارد '+cashM(s.i)+'، منصرف '+cashM(s.o)+'؟'))return;
+        cashDb()[cashCloseKey(m,g)]={by:meName(),at:Date.now(),i:cashR(s.i),o:cashR(s.o),gr:g};
+        logEv('صندوق ('+cashGrLbl(g)+'): إقفال '+m);save();render();toast('تم اعتماد وإقفال الشهر ✓');return;
+      }
+      const R=cashRep(m,a[1]==='y',g);
+      if(a[0]==='x')dl('صندوق_'+R.title.replace(/[^\u0600-\u06FF\w-]+/g,'_')+'.xlsx',xlsxBytes(R.sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else showPrt(R.title,'<h2>'+esc(db.settings.cls)+' — '+esc(R.title)+'</h2><p>'+esc(R.status)+'</p>'+R.sheets.map(h=>'<h3>'+h.name+'</h3><table style="width:100%;border-collapse:collapse" border="1">'+h.rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:4px">'+esc(String(c))+'</td>').join('')+'</tr>').join('')+'</table>').join(''));
+      return;
+    }
+    const t=e.target.closest('[data-act]');if(!t||!MY_CASH_ACTS.has(t.dataset.act))return;
+    e.stopImmediatePropagation();
+    if(secOn()&&!ME)return;
+    const a=t.dataset.act,id=t.dataset.id;
+    if(a==='goCashSet'){state.tab='set';render();window.scrollTo(0,0);return}
+    if(a==='cashOpenGr'){
+      e.preventDefault();
+      const vg=t.dataset.v;if(!canCashGrade(vg)){toast('🔒 غير مسموح');return}
+      state.cashGr=vg;state.tab='cash';render();window.scrollTo(0,0);return;
+    }
+    if(a==='cashGr'){
+      const vg=t.dataset.v;if(!canCashGrade(vg)){toast('🔒 غير مسموح');return}
+      state.cashGr=vg;render();return;
+    }
+    if(a==='cashOpen'){if(!can('cash'))return;state.tab='cash';render();window.scrollTo(0,0);return}
+    if(a==='cashAllXls'||a==='cashAllPrt'){
+      if(!can('cfg'))return;
+      const rows=[['المرحلة','أمين الصندوق','الوارد','المصروف','الرصيد','عدد الحركات']];
+      let ti=0,to=0;
+      myCashGrades().forEach(g=>{
+        const lv=cashAllOf(g).filter(x=>!x.x),s=cashSum(lv),ow=cashOwnerOf(g);
+        ti+=s.i;to+=s.o;
+        rows.push([cashGrLbl(g),ow?ow.name:'غير معيَّن',cashR(s.i),cashR(s.o),cashR(s.i-s.o),lv.length]);
+      });
+      rows.push(['الإجمالي','',cashR(ti),cashR(to),cashR(ti-to),'']);
+      if(a==='cashAllXls')dl('ملخص_صناديق_المراحل_'+today()+'.xlsx',xlsxBytes([{name:'ملخص الصناديق',rows}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      else showPrt('ملخص صناديق جميع المراحل','<h2>'+esc(db.settings.cls)+' — ملخص صناديق المراحل</h2><p>تاريخ التقرير: '+fd(today())+'</p><table style="width:100%;border-collapse:collapse" border="1">'+rows.map((r,i)=>'<tr>'+r.map(c=>'<td style="padding:6px;'+(i===0||i===rows.length-1?'font-weight:700;background:#f1f4f9':'')+'">'+esc(String(c))+'</td>').join('')+'</tr>').join('')+'</table>');
+      return;
+    }
+    const g=curCashGr();
+    if(!g||!canCashGrade(g)){toast('🔒 ليس لديك صلاحية على صندوق هذه المرحلة');return}
+    if(a==='cashAdd'){
+      const d=$('#cashD').value||today(),k=$('#cashK').value==='out'?'out':'in',n=cashR($('#cashN').value),c=($('#cashC').value.trim()||(($('#cashSub')||{}).value==='1'?'اشتراكات':'')).slice(0,40),w=$('#cashW').value.trim().slice(0,120);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){toast('اختر تاريخًا صحيحًا');return}
+      if(!(n>0)||n>1e9){toast('اكتب مبلغًا صحيحًا أكبر من صفر');return}
+      if(!c&&!w){toast('اكتب البند أو البيان');return}
+      let sb=null;
+      if(($('#cashSub')||{}).value==='1'){
+        if(k!=='in'){toast('الاشتراك يُسجَّل كوارد');return}
+        const el=$('#cashSv'),p1=$('#cashP1').value,p2=$('#cashP2').value||p1;
+        const svid=el&&el.tagName==='SELECT'?el.value:'';
+        const svn=el?(el.tagName==='SELECT'?(((db.users||[]).find(u=>u.id===svid)||{}).name||''):el.value.trim().slice(0,40)):'';
+        if(!svn){toast('اختر الخادم صاحب الاشتراك');return}
+        if(!/^\d{4}-\d{2}$/.test(p1)||!/^\d{4}-\d{2}$/.test(p2)||p2<p1){toast('حدّد فترة الاشتراك بشكل صحيح (من شهر إلى شهر)');return}
+        const clash=cashAllOf(g).find(x=>!x.x&&x.p1&&x.k==='in'&&(svid?svIdOf(x)===svid:x.svn===svn)&&!(p2<x.p1||p1>x.p2));
+        if(clash&&!confirm('تنبيه: '+svn+' له اشتراك مسدَّد عن فترة تتقاطع مع هذه ('+cashPer(clash)+'). تسجيل مرة أخرى؟'))return;
+        sb={sv:svid,svn,p1,p2,svm:svMob(((db.users||[]).find(u=>u.id===svid)||{}).ph)};
+      }
+      if(!confirm('تأكيد تسجيل '+(k==='in'?'وارد':'مصروف')+' بمبلغ '+cashM(n)+' في صندوق «'+cashGrLbl(g)+'»'+(c?' — '+c:'')+' بتاريخ '+fd(d)+'؟'))return;
+      if(!cashGuard(d,'إضافة '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+' '+c,'',g))return;
+      const nid=uid();
+      cashDb()[nid]=Object.assign({id:nid,d,k,n,c,w,gr:g,by:ME?ME.id:'',byn:ME?ME.name:'',t:Date.now()},sb||{});
+      logEv('صندوق ('+cashGrLbl(g)+'): '+(k==='in'?'وارد ':'مصروف ')+cashM(n)+(c?' — '+c:'')+(sb?' — '+sb.svn+' عن '+cashPer(sb):''));
+      save();render();toast('تم التسجيل في صندوق '+cashGrLbl(g)+' ✓');
+    }else if(a==='cashVoid'){
+      const x=cashDb()[id];if(!x||x.x)return;
+      const xg=cashEntryGr(x);if(!canCashGrade(xg)){toast('🔒 غير مسموح');return}
+      const r=prompt('إلغاء '+(x.k==='in'?'وارد':'مصروف')+' '+cashM(x.n)+(x.c?' ('+x.c+')':'')+'\nاكتب سبب الإلغاء (اختياري):','');if(r===null)return;
+      if(!cashGuard(x.d,'إلغاء '+cashM(x.n)+' '+(x.c||''),r,xg))return;
+      x.x=1;x.xb=ME?ME.name:'';x.xt=Date.now();x.xr=r.trim().slice(0,100);
+      logEv('صندوق ('+cashGrLbl(xg)+'): إلغاء '+(x.k==='in'?'وارد ':'مصروف ')+cashM(x.n));save();render();toast('تم إلغاء الحركة');
+    }else if(a==='cashDel'){
+      const x=cashDb()[id];if(!x)return;
+      const xg=cashEntryGr(x);if(!canCashManage(xg)){toast('🔒 الحذف النهائي لأمين المرحلة أو الأمين العام فقط');return}
+      if(cashClosed(x.d,xg)){toast('الشهر مقفل: استخدم الإلغاء ليظهر في سجل التعديل');return}
+      if(!confirm('حذف نهائي لحركة '+cashM(x.n)+' من صندوق «'+cashGrLbl(xg)+'»؟'))return;
+      snapBefore('حذف حركة من الصندوق');delete cashDb()[id];
+      logEv('صندوق ('+cashGrLbl(xg)+'): حذف نهائي '+cashM(x.n));save();render();toast('تم الحذف');
+    }else if(a==='cashRst'){state.cf='';state.ct='';render()}
+    else if(a==='cashPrint'){showPrt('كشف حساب صندوق '+cashGrLbl(g),cashPrintHtml())}
+    else if(a==='cashCsv'){
+      const S=cashStm(g),rows=[['المرحلة','التاريخ','النوع','البند','البيان','وارد','مصروف','الرصيد','سجّلها','الحالة']];
+      if(S.f)rows.push([cashGrLbl(g),'','','','رصيد مُرحَّل',S.open>0?S.open:'',S.open<0?-S.open:'',S.open,'','']);
+      S.lines.forEach(({x,run})=>rows.push([cashGrLbl(g),x.d,x.k==='in'?'وارد':'مصروف',x.c||'',cashWTxt(x),x.k==='in'?x.n:'',x.k==='out'?x.n:'',x.x?'':run,x.byn||'',x.x?'ملغاة'+(x.xr?' — '+x.xr:''):'']));
+      rows.push([cashGrLbl(g),'','','','الإجمالي',S.s.i,S.s.o,S.close,'','']);
+      dl('كشف_صندوق_'+cashGrLbl(g).replace(/\s+/g,'_')+'_'+today()+'.csv',csv(rows),'text/csv;charset=utf-8');
+    }
+  },true);
+
+  /* ---------- توزيع الأنشطة بتحديد المهام بدقة وسهولة المتابعة ---------- */
+  function tkGet(p,at){return (p&&p.tk&&p.tk[at])||{}}
+  function tkEnsure(g,d,at){
+    db.plang=db.plang||{};
+    const gp=db.plang[g]=db.plang[g]||{};
+    const p=gp[d]=gp[d]||{};
+    p.tk=p.tk||{};
+    return (p.tk[at]=p.tk[at]||{});
+  }
+  function tkSt(tk){return (tk&&tk.st&&TK_ST[tk.st])?tk.st:'todo'}
+  function tkIsMine(p,a){return !!(ME&&planResp(p,a).includes(ME.id))}
+  function tkCanStageEdit(g){return !secOn()||(!!ME&&(ME.role==='admin'||(ME.role==='stage_admin'&&(ME.grades||[]).includes(g))))}
+  function tkCanUpdate(g,p,a){return tkCanStageEdit(g)||tkIsMine(p,a)}
+  function tkOverdue(tk,d){
+    const st=tkSt(tk);if(st==='done')return false;
+    const due=(tk&&tk.due)||d;
+    return !!(due&&due<today());
+  }
+  function tkChkStat(tk){
+    const c=(tk&&Array.isArray(tk.chk))?tk.chk:[];
+    return {t:c.length,d:c.filter(x=>x&&x.d).length,list:c};
+  }
+  function planProg(p){
+    const AC=plActs(p).filter(a=>plHas(p,a)||Object.keys(tkGet(p,a.t)).length);
+    const r={total:AC.length,done:0,prog:0,todo:0,miss:0,overdue:0,pct:0};
+    return AC;
+  }
+  function planMetrics(g,d){
+    const p=planOfG(g,d),AC=plActs(p);
+    const r={total:0,done:0,prog:0,todo:0,miss:0,overdue:0,pct:0};
+    AC.forEach(a=>{
+      const tk=tkGet(p,a.t);
+      if(!plHas(p,a)&&!tk.desc&&!tk.tools&&!(tk.chk&&tk.chk.length))return;
+      r.total++;
+      const st=tkSt(tk);
+      r[st]=(r[st]||0)+1;
+      if(tkOverdue(tk,d))r.overdue++;
+    });
+    r.pct=r.total?Math.round(r.done/r.total*100):0;
+    return r;
+  }
+  function progBarHtml(pct,label){
+    const cls=pct>=80?'':(pct>=40?'mid':'low');
+    return '<div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><div class="tk-prog '+cls+'"><i style="width:'+pct+'%"></i></div><span class="muted" style="font-size:12px;white-space:nowrap"><b>'+pct+'%</b>'+(label?' • '+label:'')+'</span></div>';
+  }
+  function tkStatusBadge(tk,d){
+    const st=tkSt(tk),meta=TK_ST[st],late=tkOverdue(tk,d);
+    if(late&&st!=='miss')return '<span class="badge r">⚠ متأخر ('+meta.lab+')</span>';
+    return '<span class="badge '+meta.cls+'">'+meta.ic+' '+meta.lab+'</span>';
+  }
+  function tkMatchFlt(g,d,p,a,flt){
+    const tk=tkGet(p,a.t),st=tkSt(tk);
+    if(flt==='mine')return tkIsMine(p,a);
+    if(flt==='open')return st!=='done';
+    if(flt==='done')return st==='done';
+    if(flt==='late')return tkOverdue(tk,d);
+    return true;
+  }
+  function tkWaText(g,d,a,p,u){
+    const tk=tkGet(p,a.t),rs=planResp(p,a),idx=u?rs.indexOf(u.id):-1;
+    const myRole=idx===0?tk.r1:(idx===1?tk.r2:'');
+    const name=u?(u.name||'').split(' ')[0]:'خادم';
+    const L=['سلام ونعمة يا '+name+' 🌿','متابعة مهمة في اجتماع '+g+' ('+WD_AR[dOf(d).getDay()]+' '+fd(d)+'):','',a.ic+' '+a.lab+(p[a.t]?': '+p[a.t]:'')];
+    if(myRole)L.push('🎯 دورك المحدد: '+myRole);
+    if(tk.desc)L.push('📋 المهام المطلوبة بدقة:\n'+tk.desc);
+    if(tk.tools)L.push('🧰 الأدوات والمستلزمات: '+tk.tools);
+    if(tk.due)L.push('⏰ موعد التجهيز: '+fd(tk.due));
+    const ck=tkChkStat(tk);
+    if(ck.t){L.push('☑ خطوات التنفيذ ('+ck.d+'/'+ck.t+'):');ck.list.forEach(c=>L.push((c.d?'[✓] ':'[ ] ')+c.t))}
+    if(a.link&&p[a.link])L.push('🔗 الرابط: '+p[a.link]);
+    L.push('','الحالة الحالية: '+TK_ST[tkSt(tk)].ic+' '+TK_ST[tkSt(tk)].lab);
+    if(tk.note)L.push('📝 ملاحظة المتابعة: '+tk.note);
+    L.push('','برجاء تحديث الحالة داخل التطبيق عند الإنجاز 🙏 ربنا يبارك خدمتك');
+    return L.join('\n');
+  }
+
+  /* توسيع رسائل التذكير العامة والفردية لتشمل تفاصيل المهام الدقيقة */
+  const _origRmLine=rmLine;
+  function rmRichLine(a,p,uid){
+    const tk=tkGet(p,a.t),rs=planResp(p,a),idx=uid?rs.indexOf(uid):-1;
+    const myRole=idx===0?tk.r1:(idx===1?tk.r2:'');
+    const parts=[_origRmLine(a,p)];
+    if(myRole)parts.push('   🎯 الدور: '+myRole);
+    if(tk.desc)parts.push('   📋 المطلوب: '+tk.desc.replace(/\n/g,' / '));
+    if(tk.tools)parts.push('   🧰 الأدوات: '+tk.tools);
+    if(tk.due)parts.push('   ⏰ موعد التجهيز: '+fd(tk.due));
+    const ck=tkChkStat(tk);
+    if(ck.t)parts.push('   ☑ خطوات ('+ck.d+'/'+ck.t+'): '+ck.list.map(c=>(c.d?'✓':'○')+' '+c.t).join('، '));
+    parts.push('   الحالة: '+TK_ST[tkSt(tk)].ic+' '+TK_ST[tkSt(tk)].lab);
+    return parts.join('\n');
+  }
+  rmMsg=function(u,d,p){
+    const n=(u.name||'').split(' ')[0],AC=plActs(p),mine=AC.filter(a=>planResp(p,a).includes(u.id)),rest=AC.filter(a=>!mine.includes(a));
+    const L=['سلام ونعمة يا '+n+' 🌿',rmHead(d),''];
+    if(mine.length){
+      L.push('🔹 مهامك المحددة:');
+      mine.forEach(a=>{
+        const co=planResp(p,a).filter(x=>x!==u.id).map(rmNm).filter(Boolean);
+        L.push('• '+rmRichLine(a,p,u.id)+(co.length?'\n   🤝 معك: '+co.join(' و'):''));
+      });
+    }else L.push('مفيش مسؤولية محددة عليك في برنامج الاجتماع ده، ووجودك ومساعدتك مهمين 🙏');
+    if(rest.length){L.push('','🗓 باقي البرنامج:');rest.forEach(a=>{const rs=planResp(p,a).map(rmNm).filter(Boolean);L.push('• '+_origRmLine(a,p)+(rs.length?' — '+rs.join(' و'):''))})}
+    if(p.n)L.push('','📝 '+p.n);
+    L.push('','ربنا يبارك خدمتك 🙏');return L.join('\n');
+  };
+  rmGeneral=function(d,p){
+    const L=['سلام ونعمة يا خدام 🌿',rmHead(d),''];
+    plActs(p).forEach(a=>{
+      const rs=planResp(p,a).map(rmNm).filter(Boolean);
+      L.push('• '+rmRichLine(a,p,'')+(rs.length?'\n   👥 المسؤولون: '+rs.join(' و'):''));
+    });
+    if(p.n)L.push('','📝 '+p.n);
+    L.push('','ربنا يبارك خدمتكم 🙏');return L.join('\n');
+  };
+
+  /* إثراء ربط المهام بتبويب تقييم الخدام */
+  const _origSvTasksMap=svTasksMap;
+  svTasksMap=function(g,d){
+    const p=planOfG(g,d),m={};
+    plActs(p).forEach(a=>{
+      const tk=tkGet(p,a.t),st=TK_ST[tkSt(tk)].ic;
+      planResp(p,a).forEach(uid=>{
+        const idx=planResp(p,a).indexOf(uid),rl=idx===0?tk.r1:(idx===1?tk.r2:'');
+        m[uid]=m[uid]||[];
+        m[uid].push(st+' '+a.ic+' '+a.lab+(p[a.t]?': '+p[a.t]:'')+(rl?' ('+rl+')':''));
+      });
+    });
+    return m;
+  };
+
+  /* رسم بطاقة اجتماع مع تفاصيل المهام والمتابعة */
+  function planActViewCard(g,d,p,a){
+    const tk=tkGet(p,a.t),rs=planResp(p,a),lk=a.link?p[a.link]:'',ck=tkChkStat(tk),mine=tkIsMine(p,a),canUp=tkCanUpdate(g,p,a),st=tkSt(tk),late=tkOverdue(tk,d);
+    const hasAnything=plHas(p,a)||tk.desc||tk.tools||ck.t;
+    if(!hasAnything)return '';
+    const link=lk&&/^https?:\/\//i.test(lk)?' <a href="'+esc(lk)+'" target="_blank" rel="noopener">▶ فتح الفيديو</a>':'';
+    const roleChips=rs.map((id,i)=>{
+      const u=(db.users||[]).find(x=>x.id===id);if(!u)return '';
+      const rl=i===0?tk.r1:tk.r2;
+      return '<span class="tk-role-chip">'+av(u,22)+'<b>'+esc(u.name)+'</b>'+(rl?' <span class="muted">— '+esc(rl)+'</span>':'')+'</span>';
+    }).join('');
+    const chkHtml=ck.t?'<div class="tk-chk">'+ck.list.map(c=>'<label class="tk-chk-row'+(c.d?' d':'')+'"><input type="checkbox" data-plck="1" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" data-cid="'+c.id+'" '+(c.d?'checked':'')+' '+(canUp?'':'disabled')+'><span>'+esc(c.t)+'</span></label>').join('')+'</div>':'';
+    const stBar=canUp?'<div class="tk-stbar">'+['todo','prog','done'].map(k=>'<button type="button" class="'+(st===k?'on '+k:'')+'" data-act="plTkSt" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" data-v="'+k+'">'+TK_ST[k].ic+' '+TK_ST[k].lab+'</button>').join('')+'</div>':'';
+    const noteBox=canUp?'<div style="margin-top:6px"><input class="tk-note" style="min-height:auto" data-pltnote="1" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" value="'+esc(tk.note||'')+'" placeholder="ملاحظة متابعة / تحديث حالة التجهيز..."></div>':(tk.note?'<div class="muted" style="font-size:12px;margin-top:4px">💬 '+esc(tk.note)+'</div>':'');
+    return '<div class="tk-box'+(st==='done'?' done':late?' late':mine?' mine':'')+'">'
+      +'<div class="tk-hdr"><div><b>'+a.ic+' '+a.lab+'</b>'+(p[a.t]?': '+esc(p[a.t]):'')+link+(mine?' <span class="badge r">عليك أنت</span>':'')+'</div>'+tkStatusBadge(tk,d)+'</div>'
+      +(roleChips?'<div class="tk-roles">'+roleChips+'</div>':'')
+      +(tk.desc?'<div class="tk-desc"><b>المهام المطلوبة:</b> '+esc(tk.desc).replace(/\n/g,'<br>')+'</div>':'')
+      +((tk.tools||tk.due||ck.t)?'<div class="tk-tools">'+(tk.tools?'🧰 <b>الأدوات:</b> '+esc(tk.tools)+' &nbsp; ':'')+(tk.due?'⏰ <b>موعد التجهيز:</b> '+fd(tk.due)+' &nbsp; ':'')+(ck.t?'☑ <b>الخطوات:</b> '+ck.d+'/'+ck.t:'')+'</div>':'')
+      +chkHtml
+      +((stBar||tk.stBy)?'<div class="row sp" style="margin-top:8px;align-items:center">'+stBar+(tk.stBy?'<span class="muted" style="font-size:11px">آخر تحديث: '+esc(tk.stBy)+(tk.stAt?' • '+new Date(tk.stAt).toLocaleDateString('ar-EG'):'')+'</span>':'')+'</div>':'')
+      +noteBox+'</div>';
+  }
+
+  planRowG=function(g,d,edit){
+    const p=planOfG(g,d),o=copticEvents(d),dt=dOf(d),sv=stageServPool(g),AC=plActs(p),mx=plMax(),fx=plFix(),pm=planMetrics(g,d);
+    const flt=state.plFlt||'all';
+    const sel=(k,lab,rk,rph,tk)=>{
+      const curRole=tk[rk]||'';
+      return '<div><label>'+lab+'</label><div class="rsel">'+avId(p[k],26)+'<select data-plg="'+k+'" data-g="'+esc(g)+'" data-d="'+d+'"><option value="">— اختر —</option>'+sv.map(u=>'<option value="'+u.id+'" '+(p[k]===u.id?'selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select></div><input style="margin-top:4px;font-size:12px" data-pltd="'+rk+'" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+aRef(k)+'" value="'+esc(curRole)+'" placeholder="'+rph+'"></div>';
+    };
+    const aRef=k=>{const f=PL_ACTS.find(x=>x.r===k||x.r+'2'===k);return f?f.t:''};
+    const grp=a=>{
+      const tk=tkGet(p,a.t),st=tkSt(tk),ck=tkChkStat(tk),late=tkOverdue(tk,d),rs=planResp(p,a);
+      const dk=g+'|'+d+'|'+a.t,isOpen=!!(state.plOpen&&state.plOpen[dk])||!!tk.desc||!!tk.tools||!!tk.due||ck.t>0;
+      const waBtn=rs.some(id=>((db.users||[]).find(x=>x.id===id)||{}).ph)?'<button type="button" class="btn sm wa" data-act="plTkWa" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'">📲 تذكير</button>':'';
+      const chkList=ck.list.map(c=>'<div class="tk-chk-row'+(c.d?' d':'')+'"><input type="checkbox" data-plck="1" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" data-cid="'+c.id+'" '+(c.d?'checked':'')+'><span style="flex:1">'+esc(c.t)+'</span><button type="button" class="btn sm dng" style="padding:2px 6px" data-act="plChkDel" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" data-cid="'+c.id+'">✕</button></div>').join('');
+      return '<div class="tk-box'+(st==='done'?' done':late?' late':'')+'">'
+        +'<div class="tk-hdr"><b>'+a.ic+' '+a.lab+'</b><div class="row">'+tkStatusBadge(tk,d)+waBtn+'</div></div>'
+        +'<div class="plg3" style="margin-top:6px"><div style="grid-column:1/-1"><label>العنوان / المحتوى</label><input data-plg="'+a.t+'" data-g="'+esc(g)+'" data-d="'+d+'" value="'+esc(p[a.t]||'')+'" placeholder="'+a.ph+'"></div>'
+        +(a.link?'<div style="grid-column:1/-1"><label>🔗 رابط الفيديو (اختياري)</label><input data-plg="'+a.link+'" data-g="'+esc(g)+'" data-d="'+d+'" dir="ltr" value="'+esc(p[a.link]||'')+'" placeholder="https://..."></div>':'')
+        +sel(a.r,'المسؤول الأول','r1','دوره المحدد (مثلًا: شرح / تقديم)',tk)+sel(a.r+'2','المسؤول الثاني','r2','دوره المحدد (مثلًا: تجهيز / مساعدة)',tk)+'</div>'
+        +'<details class="tk-det" data-plopen="'+esc(dk)+'" '+(isOpen?'open':'')+'><summary>🎯 تحديد المهام بدقة والمتابعة'+(ck.t?' ('+ck.d+'/'+ck.t+' خطوة)':'')+'</summary>'
+        +'<div class="tk-grid"><div style="grid-column:1/-1"><label>📋 المهام المطلوبة بدقة</label><textarea data-pltd="desc" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" placeholder="اكتب التفاصيل والخطوات المتوقعة من المسؤولين بدقة...">'+esc(tk.desc||'')+'</textarea></div>'
+        +'<div><label>🧰 الأدوات والمستلزمات</label><input data-pltd="tools" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" value="'+esc(tk.tools||'')+'" placeholder="مثلًا: ألوان، ورق، فلاشة..."></div>'
+        +'<div><label>⏰ موعد التجهيز (قبل الاجتماع)</label><input type="date" data-pltd="due" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" value="'+esc(tk.due||'')+'"></div>'
+        +'<div><label>حالة التنفيذ</label><select data-pltd="st" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'">'+Object.keys(TK_ST).map(k=>'<option value="'+k+'" '+(st===k?'selected':'')+'>'+TK_ST[k].ic+' '+TK_ST[k].lab+'</option>').join('')+'</select></div>'
+        +'<div><label>💬 ملاحظة المتابعة</label><input data-pltd="note" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" value="'+esc(tk.note||'')+'" placeholder="ملاحظة أو تقرير إنجاز..."></div></div>'
+        +'<div style="margin-top:8px"><div class="row sp"><label style="margin:0">☑ قائمة الخطوات الفرعية (Checklist)</label><button type="button" class="btn sm" data-act="plChkPre" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'">⚡ إضافة خطوات مقترحة</button></div>'
+        +'<div class="tk-chk">'+chkList+'</div>'
+        +'<div class="row tk-add-chk" style="margin-top:6px;flex-wrap:nowrap"><input id="chkIn_'+esc(d)+'_'+a.t+'" placeholder="أضف خطوة محددة (مثلًا: طباعة الأوراق)" style="flex:1"><button type="button" class="btn sm pri" data-act="plChkAdd" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'">+ إضافة</button></div>'
+        +(tk.stBy?'<div class="muted" style="font-size:11px;margin-top:4px">آخر تحديث حالة: '+esc(tk.stBy)+(tk.stAt?' • '+new Date(tk.stAt).toLocaleString('ar-EG'):'')+'</div>':'')
+        +'</div></details></div>';
+    };
+    const pick=edit?'<div style="margin:6px 0"><label>🗂 فقرات هذا الاجتماع (بحد أقصى '+mx+')</label><div class="row" style="gap:6px 12px">'+PL_ACTS.map(a=>'<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-plgs="'+a.t+'" data-g="'+esc(g)+'" data-d="'+d+'" '+(AC.includes(a)?'checked':'')+' '+(fx.includes(a.t)?'disabled':'')+'> '+a.ic+' '+a.lab+(fx.includes(a.t)?' 📌':'')+'</label>').join('')+'</div></div>':'';
+    const filteredAC=flt==='all'?AC:AC.filter(a=>tkMatchFlt(g,d,p,a,flt));
+    if(!edit&&flt!=='all'&&!filteredAC.length)return '';
+    const body=edit?pick+filteredAC.map(grp).join('')+'<div style="margin-top:8px"><label>ملاحظات / احتياجات عامة للاجتماع</label><input data-plg="n" data-g="'+esc(g)+'" data-d="'+d+'" value="'+esc(p.n||'')+'" placeholder="أدوات عامة، ضيف، تنظيم…"></div>'
+      :(filteredAC.map(a=>planActViewCard(g,d,p,a)).join('')||'<span class="muted">لم يُحدَّد البرنامج بعد</span>')+(p.n?'<div class="muted" style="font-size:12px;margin-top:6px">📝 '+esc(p.n)+'</div>':'');
+    const mine=planMine(p)?' <span class="badge r">عليك أنت</span>':'';
+    const ab=p.x||[],clash=AC.some(a=>planResp(p,a).some(id=>ab.includes(id)));
+    const absUi=edit?'<div style="margin:6px 0"><label>🚫 غائب / مشغول في هذا الاجتماع</label><div class="row" style="gap:6px 12px">'+sv.map(u=>'<label style="display:inline-flex;gap:4px;align-items:center;color:var(--tx);margin:0"><input type="checkbox" data-plgx="'+u.id+'" data-g="'+esc(g)+'" data-d="'+d+'" '+(ab.includes(u.id)?'checked':'')+'> '+esc(u.name)+'</label>').join('')+'</div>'+(clash?'<div class="badge r" style="margin-top:4px">⚠ يوجد مسؤول مُسجَّل غائبًا</div>':'')+'</div>':'';
+    const progHtml=pm.total?'<div style="margin:6px 0">'+progBarHtml(pm.pct,pm.done+'/'+pm.total+' مكتمل'+(pm.overdue?' • '+pm.overdue+' متأخر':''))+'</div>':'';
+    return '<div class="card" style="margin:8px 0"><div class="row sp"><b>'+WD_AR[dt.getDay()]+' '+fd(d)+'</b><span class="muted">'+esc(o.coptic)+'</span></div><div style="margin:4px 0">'+occTag(d)+mine+'</div>'+progHtml+absUi+body+'</div>';
+  };
+
+  function planTrackTable(g,dates,edit,flt){
+    const rows=[];
+    dates.forEach(d=>{
+      const p=planOfG(g,d);
+      plActs(p).forEach(a=>{
+        const tk=tkGet(p,a.t);
+        if(!plHas(p,a)&&!tk.desc&&!tk.tools&&!(tk.chk&&tk.chk.length))return;
+        if(!tkMatchFlt(g,d,p,a,flt))return;
+        const rs=planResp(p,a),ck=tkChkStat(tk),st=tkSt(tk),canUp=tkCanUpdate(g,p,a),late=tkOverdue(tk,d);
+        const respTxt=rs.map((id,i)=>{const u=(db.users||[]).find(x=>x.id===id);if(!u)return '';const rl=i===0?tk.r1:tk.r2;return '<div>'+esc(u.name)+(rl?' <span class="muted">('+esc(rl)+')</span>':'')+'</div>'}).join('')||'<span class="muted">غير محدد</span>';
+        const stCtrl=canUp?'<select data-pltd="st" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'" style="font-size:12px">'+Object.keys(TK_ST).map(k=>'<option value="'+k+'" '+(st===k?'selected':'')+'>'+TK_ST[k].ic+' '+TK_ST[k].lab+'</option>').join('')+'</select>':tkStatusBadge(tk,d);
+        const waBtn=(edit&&rs.some(id=>((db.users||[]).find(x=>x.id===id)||{}).ph))?'<button class="btn sm wa" data-act="plTkWa" data-g="'+esc(g)+'" data-d="'+d+'" data-a="'+a.t+'">📲</button>':'';
+        rows.push('<tr'+(late?' style="background:color-mix(in srgb,var(--nob) 25%,transparent)"':'')+'>'
+          +'<td style="white-space:nowrap"><b>'+fd(d)+'</b><div class="muted" style="font-size:11px">'+WD_AR[dOf(d).getDay()]+'</div></td>'
+          +'<td style="text-align:right"><b>'+a.ic+' '+a.lab+'</b>'+(p[a.t]?'<div>'+esc(p[a.t])+'</div>':'')+'</td>'
+          +'<td style="text-align:right">'+respTxt+'</td>'
+          +'<td style="text-align:right;max-width:260px">'+(tk.desc?esc(tk.desc).replace(/\n/g,'<br>'):'<span class="muted">—</span>')+(tk.tools?'<div class="muted" style="font-size:11px">🧰 '+esc(tk.tools)+'</div>':'')+(tk.note?'<div class="muted" style="font-size:11px">💬 '+esc(tk.note)+'</div>':'')+'</td>'
+          +'<td>'+(ck.t?'<span class="badge '+(ck.d===ck.t?'g':'')+'">'+ck.d+'/'+ck.t+'</span>':'—')+'</td>'
+          +'<td style="white-space:nowrap">'+(tk.due?fd(tk.due):fd(d))+(late?'<div><span class="badge r">متأخر</span></div>':'')+'</td>'
+          +'<td>'+stCtrl+'</td>'
+          +'<td>'+waBtn+'</td></tr>');
+      });
+    });
+    if(!rows.length)return '<div class="card"><div class="empty">لا توجد مهام مطابقة للتصفية الحالية</div></div>';
+    return '<div class="card"><div class="tw"><table><tr><th>التاريخ</th><th>النشاط</th><th>المسؤولون والدور</th><th>المهام المطلوبة بدقة والأدوات</th><th>الخطوات</th><th>الموعد</th><th>الحالة</th><th></th></tr>'+rows.join('')+'</table></div></div>';
+  }
+
+  function planPrintSheet(g,dates){
+    const rows=[];
+    dates.forEach(d=>{
+      const p=planOfG(g,d);
+      plActs(p).forEach(a=>{
+        const tk=tkGet(p,a.t);
+        if(!plHas(p,a)&&!tk.desc&&!tk.tools)return;
+        const rs=planResp(p,a).map((id,i)=>{const u=(db.users||[]).find(x=>x.id===id);if(!u)return '';const rl=i===0?tk.r1:tk.r2;return esc(u.name)+(rl?' ('+esc(rl)+')':'')}).join('<br>')||'—';
+        const ck=tkChkStat(tk);
+        const det=[tk.desc?esc(tk.desc).replace(/\n/g,'<br>'):'',tk.tools?'<b>الأدوات:</b> '+esc(tk.tools):'',ck.t?'<b>الخطوات:</b> '+ck.list.map(c=>(c.d?'☑ ':'☐ ')+esc(c.t)).join(' • '):''].filter(Boolean).join('<br>')||'—';
+        rows.push('<tr><td>'+fd(d)+'<br><small>'+WD_AR[dOf(d).getDay()]+'</small></td><td>'+a.ic+' '+a.lab+(p[a.t]?'<br><small>'+esc(p[a.t])+'</small>':'')+'</td><td style="text-align:right">'+rs+'</td><td style="text-align:right">'+det+'</td><td>'+(tk.due?fd(tk.due):fd(d))+'</td><td>'+TK_ST[tkSt(tk)].lab+'</td><td></td></tr>');
+      });
+    });
+    return '<div class="mr"><div class="mrh"><div><h1>كشف توزيع الأنشطة والمهام — '+esc(g)+'</h1><div class="mrsub">'+esc(db.settings.cls)+' • '+dates.length+' اجتماعات قادمة</div></div><div class="mrd">'+fd(today())+'</div></div>'
+      +'<table class="mt"><thead><tr><th>التاريخ</th><th>النشاط</th><th>المسؤول والدور</th><th>المهام المطلوبة بدقة والأدوات</th><th>موعد التجهيز</th><th>الحالة</th><th>توقيع / متابعة</th></tr></thead><tbody>'+(rows.join('')||'<tr><td colspan="7">لا توجد أنشطة موزّعة بعد</td></tr>')+'</tbody></table></div>';
+  }
+
+  vPlan=function(){
+    const g=curPlanGr(),edit=tkCanStageEdit(g),up=meetDates(0,8),past=meetDates(4,0);
+    const view=state.plView||'cards',flt=state.plFlt||'all';
+    const vis=(secOn()&&ME&&ME.role!=='admin'&&(ME.grades||[]).length)?ME.grades:GR;
+    const grBar=vis.length>1?'<div class="row" style="margin-top:10px"><span class="muted">خطة مرحلة:</span>'+vis.map(x=>{const on=x===g,c=gcOf(x,false),ct=gcOf(x,true);return '<button class="btn sm" style="'+(on?'background:'+c+';border-color:'+c+';color:#fff;font-weight:700':'border-color:color-mix(in srgb,'+ct+' 45%,var(--bd))')+'" data-act="plGr" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>':'';
+    const tot={total:0,done:0,prog:0,todo:0,miss:0,overdue:0};
+    up.forEach(d=>{const m=planMetrics(g,d);tot.total+=m.total;tot.done+=m.done;tot.prog+=m.prog;tot.todo+=m.todo;tot.miss+=m.miss;tot.overdue+=m.overdue});
+    const pct=tot.total?Math.round(tot.done/tot.total*100):0;
+    const sumStrip=tot.total?'<div style="margin-top:10px">'+progBarHtml(pct,'نسبة إنجاز الأنشطة القادمة ('+tot.done+' من '+tot.total+')')+'</div>'
+      +'<div class="tk-sum-grid"><div class="tk-stat"><b>'+tot.total+'</b><span>إجمالي الأنشطة</span></div><div class="tk-stat"><b style="color:var(--ok)">'+tot.done+'</b><span>تم الإنجاز</span></div><div class="tk-stat"><b style="color:var(--wa)">'+tot.prog+'</b><span>جاري التجهيز</span></div><div class="tk-stat"><b>'+tot.todo+'</b><span>لم يبدأ</span></div><div class="tk-stat"><b style="color:var(--no)">'+tot.overdue+'</b><span>متأخر عن الموعد</span></div></div>':'';
+    const toolsRow='<div class="row sp" style="margin-top:10px"><div class="tg"><button class="'+(view==='cards'?'P on':'')+'" data-act="plView" data-v="cards">📋 عرض الاجتماعات</button><button class="'+(view==='track'?'P on':'')+'" data-act="plView" data-v="track">🎯 جدول متابعة المهام</button></div>'
+      +'<div class="row">'+[['all','الكل'],['mine','مهامي فقط'],['open','لم تكتمل'],['done','مكتملة'],['late','متأخرة']].map(([k,l])=>'<button class="btn sm'+(flt===k?' tk-flt-on':'')+'" data-act="plFlt" data-v="'+k+'">'+l+'</button>').join('')+'</div></div>';
+    const actBtns=edit?'<div class="row"><button class="btn pri sm" data-act="planAutoForm">🔀 توزيع تلقائي</button><button class="btn sm" data-act="rmOpen">📲 تذكير الخدام</button><button class="btn sm" data-act="plPrint">🖨 طباعة الكشف</button><button class="btn sm" data-act="plXls">⬇ Excel</button>'+(can('cfg')?'<select id="meetDayS">'+WD_AR.map((n,i)=>'<option value="'+i+'" '+(i===meetDay()?'selected':'')+'>'+n+'</option>').join('')+'</select>':'')+'</div>':'';
+    const mainBody=view==='track'?planTrackTable(g,up,edit,flt):(up.map(d=>planRowG(g,d,edit)).filter(Boolean).join('')||'<div class="card"><div class="empty">لا توجد أنشطة مطابقة للتصفية الحالية</div></div>');
+    return '<div class="card"><div class="row sp"><h2 style="margin:0">📅 خطة وتوزيع أنشطة مرحلة: '+esc(g)+'</h2>'+actBtns+'</div>'+grBar
+      +'<p class="muted" style="margin:6px 0 0">حدّد المسؤولين، الدور الدقيق لكل خادم، المهام المطلوبة والأدوات، موعد التجهيز، والخطوات الفرعية — ويمكن لكل خادم تحديث حالة مهمته مباشرة لسهولة المتابعة.</p>'
+      +sumStrip+toolsRow+'</div>'
+      +mainBody
+      +'<details style="margin-top:10px"><summary><b>الاجتماعات السابقة ('+esc(g)+')</b></summary>'+past.reverse().map(d=>planRowG(g,d,false)).filter(Boolean).join('')+'</details>';
+  };
+
+  /* تحديث بطاقة الاجتماع القادم في الرئيسية لتعرض التقدم والمهام */
+  planCard=function(){
+    const d=meetDates(0,1)[0],o=copticEvents(d);
+    if(secOn()&&ME&&ME.role==='admin'){
+      const ready=GR.filter(g=>plActs(planOfG(g,d)).some(a=>plHas(planOfG(g,d),a)));
+      if(!ready.length&&!o.feast&&!o.fast)return '';
+      return '<div class="card" style="margin-bottom:12px"><div class="row sp"><b>📅 الاجتماع القادم: '+WD_AR[dOf(d).getDay()]+' '+fd(d)+'</b><button class="btn sm" data-act="goPlanTrack">متابعة المهام</button></div><div class="muted" style="font-size:12.5px">'+esc(o.coptic)+'</div><div style="margin:4px 0">'+occTag(d)+'</div><div>المراحل الجاهزة: <b>'+ready.length+'</b> من '+GR.length+'</div><div class="row" style="margin-top:6px">'+GR.map(g=>{const m=planMetrics(g,d);return '<span class="badge '+(m.total?(m.done===m.total?'g':m.overdue?'r':'y'):'')+'">'+(m.total?(m.done+'/'+m.total+' '):'')+esc(g)+'</span>'}).join('')+'</div></div>';
+    }
+    const g=curPlanGr(),p=planOfG(g,d),m=planMetrics(g,d);
+    if(!m.total&&!o.feast&&!o.fast)return '';
+    const mine=planMine(p);
+    const items=plActs(p).filter(a=>plHas(p,a)).map(a=>{
+      const tk=tkGet(p,a.t),isM=tkIsMine(p,a);
+      return '<div class="pli" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><span>'+a.ic+' <b>'+a.lab+':</b> '+(p[a.t]?esc(p[a.t]):'<span class="muted">—</span>')+(isM?' <span class="badge r">مهمتك</span>':'')+'</span>'+tkStatusBadge(tk,d)+'</div>';
+    }).join('');
+    return '<div class="card'+(mine?' ka':'')+'" style="margin-bottom:12px"><div class="row sp"><b>📅 الاجتماع القادم ('+esc(g)+'): '+WD_AR[dOf(d).getDay()]+' '+fd(d)+'</b><button class="btn sm" data-act="goPlanTrack">'+(mine?'تحديث مهامي':'متابعة الأنشطة')+'</button></div>'+(mine?' <span class="badge r" style="margin-top:4px">عليك مهام في هذا الاجتماع</span>':'')+'<div class="muted" style="font-size:12.5px;margin-top:2px">'+esc(o.coptic)+'</div><div style="margin:4px 0">'+occTag(d)+'</div>'+(m.total?'<div style="margin:6px 0">'+progBarHtml(m.pct,m.done+'/'+m.total+' مكتمل')+'</div>':'')+items+(p.n?'<div class="muted" style="font-size:12px;margin-top:4px">📝 '+esc(p.n)+'</div>':'')+'</div>';
+  };
+
+  /* حفظ حالة فتح/إغلاق تفاصيل كل مهمة */
+  document.addEventListener('toggle',e=>{
+    const d=e.target;if(d&&d.dataset&&d.dataset.plopen){
+      state.plOpen=state.plOpen||{};state.plOpen[d.dataset.plopen]=d.open;
+    }
+  },true);
+
+  /* أحداث تعديل المهام والخطوات الفرعية (مع عزل الصلاحيات) */
+  document.addEventListener('change',e=>{
+    const t=e.target;if(!t||!t.dataset)return;
+    if(t.dataset.pltd){
+      const g=t.dataset.g,d=t.dataset.d,ak=t.dataset.a,f=t.dataset.pltd;
+      if(!ak)return;
+      const p=planOfG(g,d),aObj=PL_ACTS.find(x=>x.t===ak);
+      if(!aObj)return;
+      if(f==='st'){
+        if(!tkCanUpdate(g,p,aObj)){toast('🔒 غير مسموح');render();return}
+        const tk=tkEnsure(g,d,ak);tk.st=t.value;tk.stBy=meName();tk.stAt=Date.now();
+        save();render();toast('تم تحديث الحالة: '+TK_ST[tkSt(tk)].lab);
+      }else{
+        if(!tkCanStageEdit(g)){toast('🔒 تعديل تفاصيل المهمة لأمين المرحلة أو الأمين العام فقط');render();return}
+        const tk=tkEnsure(g,d,ak),v=t.value.trim();
+        if(v)tk[f]=v;else delete tk[f];
+        save();
+      }
+    }else if(t.dataset.pltnote){
+      const g=t.dataset.g,d=t.dataset.d,ak=t.dataset.a,p=planOfG(g,d),aObj=PL_ACTS.find(x=>x.t===ak);
+      if(!aObj||!tkCanUpdate(g,p,aObj)){toast('🔒 غير مسموح');return}
+      const tk=tkEnsure(g,d,ak),v=t.value.trim();
+      if(v)tk.note=v;else delete tk.note;
+      tk.stBy=meName();tk.stAt=Date.now();save();toast('تم حفظ ملاحظة المتابعة ✓');
+    }else if(t.dataset.plck){
+      const g=t.dataset.g,d=t.dataset.d,ak=t.dataset.a,cid=t.dataset.cid,p=planOfG(g,d),aObj=PL_ACTS.find(x=>x.t===ak);
+      if(!aObj||!tkCanUpdate(g,p,aObj)){t.checked=!t.checked;toast('🔒 يمكنك تحديث خطوات مهامك فقط');return}
+      const tk=tkEnsure(g,d,ak);tk.chk=Array.isArray(tk.chk)?tk.chk:[];
+      const item=tk.chk.find(c=>c.id===cid);if(!item)return;
+      item.d=t.checked;
+      if(tk.chk.length&&tk.chk.every(c=>c.d)&&tkSt(tk)!=='done'){tk.st='done';tk.stBy=meName();tk.stAt=Date.now()}
+      else if(tk.chk.some(c=>c.d)&&tkSt(tk)==='todo'){tk.st='prog';tk.stBy=meName();tk.stAt=Date.now()}
+      save();render();
+    }
+  });
+
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('[data-act]');if(!t)return;
+    const a=t.dataset.act;
+    if(!['plView','plFlt','plTkSt','plChkAdd','plChkDel','plChkPre','plTkWa','plPrint','plXls','goPlanTrack'].includes(a))return;
+    if(secOn()&&!ME)return;
+    e.stopImmediatePropagation();
+    if(a==='goPlanTrack'){state.tab='plan';state.plView='track';state.plFlt=(ME&&ME.role==='servant')?'mine':'all';render();window.scrollTo(0,0);return}
+    if(a==='plView'){state.plView=t.dataset.v;render();return}
+    if(a==='plFlt'){state.plFlt=t.dataset.v;render();return}
+    const g=t.dataset.g||curPlanGr(),d=t.dataset.d,ak=t.dataset.a;
+    if(a==='plTkSt'){
+      const p=planOfG(g,d),aObj=PL_ACTS.find(x=>x.t===ak);
+      if(!aObj||!tkCanUpdate(g,p,aObj)){toast('🔒 يمكنك تحديث حالة مهامك فقط');return}
+      const tk=tkEnsure(g,d,ak);tk.st=t.dataset.v;tk.stBy=meName();tk.stAt=Date.now();
+      save();render();toast('تم تحديث الحالة: '+TK_ST[tkSt(tk)].lab);
+    }else if(a==='plChkAdd'){
+      if(!tkCanStageEdit(g)){toast('🔒 غير مسموح');return}
+      const inp=document.getElementById('chkIn_'+d+'_'+ak);const txt=(inp&&inp.value||'').trim();
+      if(!txt){toast('اكتب الخطوة أولًا');return}
+      const tk=tkEnsure(g,d,ak);tk.chk=Array.isArray(tk.chk)?tk.chk:[];
+      tk.chk.push({id:uid(),t:txt,d:false});
+      state.plOpen=state.plOpen||{};state.plOpen[g+'|'+d+'|'+ak]=true;
+      save();render();
+    }else if(a==='plChkDel'){
+      if(!tkCanStageEdit(g)){toast('🔒 غير مسموح');return}
+      const tk=tkEnsure(g,d,ak);tk.chk=(tk.chk||[]).filter(c=>c.id!==t.dataset.cid);
+      save();render();
+    }else if(a==='plChkPre'){
+      if(!tkCanStageEdit(g)){toast('🔒 غير مسموح');return}
+      const tk=tkEnsure(g,d,ak);tk.chk=Array.isArray(tk.chk)?tk.chk:[];
+      const exist=new Set(tk.chk.map(c=>c.t));
+      (TK_PRESETS[ak]||['تجهيز المهمة','مراجعة قبل الاجتماع']).forEach(txt=>{if(!exist.has(txt))tk.chk.push({id:uid(),t:txt,d:false})});
+      state.plOpen=state.plOpen||{};state.plOpen[g+'|'+d+'|'+ak]=true;
+      save();render();toast('تمت إضافة خطوات مقترحة ✓');
+    }else if(a==='plTkWa'){
+      if(!tkCanStageEdit(g)){toast('🔒 غير مسموح');return}
+      const p=planOfG(g,d),aObj=PL_ACTS.find(x=>x.t===ak);if(!aObj)return;
+      const rs=planResp(p,aObj).map(id=>(db.users||[]).find(x=>x.id===id)).filter(u=>u&&u.ph);
+      if(!rs.length){toast('لا يوجد رقم واتساب للمسؤول');return}
+      const u=rs[0];
+      window.open('https://wa.me/'+waNum(u.ph)+'?text='+encodeURIComponent(tkWaText(g,d,aObj,p,u)),'_blank');
+      if(rs.length>1)toast('تم فتح رسالة '+u.name+' — يمكنك التذكير الجماعي من «تذكير الخدام»');
+    }else if(a==='plPrint'){
+      if(!tkCanStageEdit(g)){toast('🔒 غير مسموح');return}
+      showPrt('كشف توزيع الأنشطة والمهام — '+g,planPrintSheet(g,meetDates(0,8)));
+    }else if(a==='plXls'){
+      if(!tkCanStageEdit(g)){toast('🔒 غير مسموح');return}
+      const rows=[['التاريخ','النشاط','المحتوى','المسؤولون والدور','المهام المطلوبة بدقة','الأدوات والمستلزمات','موعد التجهيز','الخطوات المكتملة','الحالة','ملاحظة المتابعة']];
+      meetDates(0,8).forEach(dt=>{
+        const p=planOfG(g,dt);
+        plActs(p).forEach(x=>{
+          const tk=tkGet(p,x.t);if(!plHas(p,x)&&!tk.desc&&!tk.tools)return;
+          const rs=planResp(p,x).map((id,i)=>{const u=(db.users||[]).find(z=>z.id===id);if(!u)return '';const rl=i===0?tk.r1:tk.r2;return u.name+(rl?' ('+rl+')':'')}).join('، ');
+          const ck=tkChkStat(tk);
+          rows.push([dt,x.lab,p[x.t]||'',rs,tk.desc||'',tk.tools||'',tk.due||dt,ck.t?ck.d+'/'+ck.t:'',TK_ST[tkSt(tk)].lab,tk.note||'']);
+        });
+      });
+      dl('توزيع_الأنشطة_والمهام_'+g.replace(/\s+/g,'_')+'_'+today()+'.xlsx',xlsxBytes([{name:'توزيع الأنشطة',rows}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+  },true);
+
+  /* التأكد من عدم تكرار إضافة كود الصندوق في vCash القديمة */
+  if(typeof cashDb==='function')ensureCashCfg();
+})();
+
 applyBG();
 lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
 setTimeout(autoAbsent,1500);setInterval(autoAbsent,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoAbsent()});
