@@ -2136,7 +2136,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='1.0.0',APP_DATE='2026-12-18';
+const APP_VER='2.0.0',APP_DATE='2026-12-18';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2167,7 +2167,7 @@ function updAuto(){const n=Date.now();if(n-_uc<60000)return;_uc=n;updCheck(false
 setTimeout(updAuto,4000);setInterval(updAuto,15*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updAuto()});
 function verCard(){
-  return `<div class="card"><h2 style="margin-top:0">ℹ️ إصدار النظام</h2><p class="muted" style="margin:0 0 8px">الإصدار <b>${APP_VER}</b> • ${APP_DATE}</p><button class="btn" data-act="chkUpd">🔄 البحث عن تحديث</button></div>`;
+  return `<div class="card"><h2 style="margin-top:0">ℹ️ إصدار النظام</h2><p class="muted" style="margin:0 0 8px">الإصدار <b style="color:var(--ok)">${APP_VER}</b> • ${APP_DATE}</p><div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px;background:var(--in);padding:8px 10px;border-radius:10px"><b>الجديد في الإصدار ${APP_VER}:</b><br>• تعيين أمين الصندوق لكل مرحلة من قِبل أمين المرحلة (الاطلاع: الأمين العام + أمين المرحلة + أمين صندوق المرحلة فقط).<br>• توزيع الأنشطة بتحديد المهام بدقة (الدور، التفاصيل، الأدوات، موعد التجهيز، خطوات فرعية، الحالة، ملاحظات المتابعة) مع جدول متابعة سريع ورسائل واتساب وطباعة وإكسل محدّث.</div><div class="row"><button class="btn" data-act="chkUpd">🔄 البحث عن تحديث</button><button class="btn sm pri" data-act="dlAppHtml">⬇ تنزيل ملف التحديث (index.html)</button></div></div>`;
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||t.dataset.act!=='chkUpd')return;
@@ -5063,15 +5063,12 @@ document.addEventListener('click',e=>{
     return '<div class="card"><h2>👥 خدام مرحلتي ('+esc((ME.grades||[]).join('، '))+')</h2><p class="muted" style="margin-top:0">يمكنك إضافة وتعديل حسابات خدام مرحلتك فقط.</p><div class="tw"><table><tr><th>الاسم</th><th>اسم المستخدم</th><th>عند الترحيل</th><th>الحالة</th><th></th></tr>'+(rows||'<tr><td colspan="5" class="muted">لا يوجد خدام مضافون بعد</td></tr>')+'</table></div><div style="margin-top:10px"><button class="btn pri" data-act="userAdd">➕ خادم جديد في مرحلتي</button></div></div>';
   };
 
-  /* تحديث شاشة الإعدادات لتشمل تعيين أمين الصندوق لأمين المرحلة + زر تنزيل الملف المحدث */
-  const dlHtmlCard=function(){
-    return '<div class="card"><h3>💾 نسخة النظام المحدّثة</h3><p class="muted" style="margin:4px 0 8px">يمكنك تنزيل نسخة ملف HTML المستقلة المحدّثة لمشاركتها أو حفظها على الأجهزة.</p><button class="btn sm" data-act="dlAppHtml">⬇ تنزيل ملف النظام (index.html)</button></div>';
-  };
+  /* تحديث شاشة الإعدادات لتشمل تعيين أمين الصندوق لأمين المرحلة وبطاقة الإصدار 2.0.0 */
   const _prevVSet=vSet;
   vSet=function(){
-    if(!secOn())return _prevVSet()+dlHtmlCard();
-    if(ME&&ME.role==='stage_admin')return accountCard()+stageCashApptCard()+stageUsersCard()+dlHtmlCard();
-    return _prevVSet()+dlHtmlCard();
+    if(!secOn())return _prevVSet();
+    if(ME&&ME.role==='stage_admin')return accountCard()+stageCashApptCard()+stageUsersCard()+verCard();
+    return _prevVSet();
   };
 
   /* تحديث لوحة الأمين العام لتعرض أمين الصندوق ورصيده لكل مرحلة */
