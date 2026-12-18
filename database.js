@@ -1,4 +1,4 @@
-import { ref, get, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { ref, get, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { db } from "./firebase-init.js";
 
 const read = async p => (await get(ref(db, p))).val();
@@ -19,3 +19,5 @@ export async function revoke(uid) {
   await remove(ref(db, 'pending/' + uid));
 }
 export const memberEmails = async () => (await read('memberInfo')) || {};
+
+export const watchServerOffset = cb => onValue(ref(db, '.info/serverTimeOffset'), s => cb(s.val()));

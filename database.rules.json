@@ -29,7 +29,7 @@
     "youth": {
       "$room": {
         ".read": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('members/' + auth.uid).val() === true)",
-        ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || root.child('members/' + auth.uid).val() === true)"
+        ".write": "auth != null && ((root.child('admins/' + auth.uid).val() === true) || (root.child('members/' + auth.uid).val() === true && newData.exists()))"
       }
     }
   }

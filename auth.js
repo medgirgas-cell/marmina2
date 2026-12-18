@@ -23,7 +23,8 @@ const ERR = {
   'auth/network-request-failed': 'لا يوجد اتصال بالإنترنت'
 };
 function showError(e) { msg.textContent = ERR[e.code] || 'حدث خطأ: ' + (e.code || e.message); }
-function show(title, ...nodes) { msg.textContent = ''; inner.replaceChildren(el('h2', title), ...nodes, msg); box.style.display = 'block'; }
+const logo = el('img', '', { src: 'icon-192.png', alt: '' }); logo.style.cssText = 'width:96px;height:96px;border-radius:50%;object-fit:cover;margin:0 auto';
+function show(title, ...nodes) { msg.textContent = ''; inner.replaceChildren(logo, el('h2', title), ...nodes, msg); box.style.display = 'block'; }
 const hide = () => { box.style.display = 'none'; };
 
 function loginForm() {
@@ -76,3 +77,6 @@ onAuthStateChanged(auth, u => {
   else { localStorage.removeItem(OK); loginForm(); }
 });
 window.addEventListener('online', () => auth.currentUser && check(auth.currentUser).catch(showError));
+
+// وقت الخادم (يُستخدم في الغياب التلقائي بدل ساعة الجهاز)
+data.watchServerOffset(o => { if (typeof o === 'number') window.fbSrvOff = o; });
