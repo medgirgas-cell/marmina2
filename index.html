@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.3.2">
+<link rel="manifest" href="manifest.webmanifest?v=1.4.0">
 <script src="qrcode.js" defer></script>
 <script src="jsQR.js" defer></script>
 <style>.idc{position:relative}</style>
@@ -460,7 +460,7 @@ function flat(d){
   {const g=d.gf||{};Object.keys(g.stock||{}).forEach(k=>m['h:st:'+k]=JSON.stringify(g.stock[k]));Object.keys(g.log||{}).forEach(k=>m['h:lg:'+k]=JSON.stringify(g.log[k]));Object.keys(g.occ||{}).forEach(k=>m['h:oc:'+k]=JSON.stringify(g.occ[k]));Object.keys(g.wk||{}).forEach(k=>m['h:wk:'+k]=JSON.stringify(g.wk[k]));Object.keys(g.pts||{}).forEach(dt=>Object.keys(g.pts[dt]).forEach(sid=>m['h:pt:'+dt+':'+sid]=JSON.stringify(g.pts[dt][sid])))}
   Object.keys(d.cash||{}).forEach(k=>m['c:'+k]=JSON.stringify(d.cash[k]));
   Object.keys(d.asg||{}).forEach(ws=>Object.keys(d.asg[ws]).forEach(id=>m['g:'+ws+':'+id]=d.asg[ws][id]));
-  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU','aaLog','svGone'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
+  ['msg','bmsg','bd','cls','lockMin','remDay','pmsg','meetDay','plMax','plFix','gfAtt','gfPts','gfTop','gfHym','srvRemDay','logClr','appUrl','cashU','aaLog','svGone','asgAutoOn','asgAutoDays','asgAutoScope','asgAutoLog','fuNotifHour'].forEach(k=>{if(d.settings[k]!=null)m['x:'+k]=JSON.stringify(d.settings[k])});
   Object.keys(d.au||{}).forEach(k=>m['d:'+k]=JSON.stringify(d.au[k]));
   Object.keys(d.alum||{}).forEach(k=>m['y:'+k]=JSON.stringify(d.alum[k]));
   Object.keys(d.sv||{}).forEach(dt=>Object.keys(d.sv[dt]).forEach(id=>m['v:'+dt+':'+id]=String(d.sv[dt][id])));
@@ -1244,7 +1244,7 @@ const ACT_PERM={
   allP:'att',clearAtt:'att',setAtt:'att',
   goFu:'fu',fuNew:'fu',fuSave:'fu',fuClose:'fu',fuDone:'fu',fuDel:'fuDel',
   gneed:'msg',gsel:'msg',gwho:'msg',gpreset:'msg',gwa:'msg',gnext:'msg',gsmsone:'msg',gsms:'msg',gsmslog:'msg',gsmsno:'msg',gcopym:'msg',gcopyn:'msg',greset:'msg',
-  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',lkOpen:'cfg',lkWa:'cfg',lkCopy:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfAddOpen:'gift',gfAddGo:'gift',gfLogClearOpen:'cfg',gfLogClearGo:'cfg',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',gfBdOne:'gfOcc',gfBdPrt:'gift',gfBdXls:'gift',gfYPrt:'gift',gfYXls:'gift',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',
+  csvSum:'rep',csvMat:'rep',cardOne:'rep',xlsx:'rep',stuRep:'rep',cardsAll:'rep',mRpt:'rep',asgForm:'cfg',planAutoForm:'cfg',planAutoGo:'cfg',lkOpen:'cfg',lkWa:'cfg',lkCopy:'cfg',rmOpen:'cfg',rmWa:'cfg',rmMark:'cfg',rmNext:'cfg',rmCopy:'cfg',gfT:'gift',gfGo:'gift',gfAddOpen:'gift',gfAddGo:'gift',gfLogClearOpen:'cfg',gfLogClearGo:'cfg',gfExpPrint:'gift',gfGive:'gift',gfSheet:'gift',gfOccAdd:'gfOcc',gfStAdd:'gfStk',gfRestock:'gfStk',gfMan:'cfg',gfOccDel:'cfg',gfStDel:'cfg',gfUndo:'cfg',gfBdOne:'gfOcc',gfBdPrt:'gift',gfBdXls:'gift',gfYPrt:'gift',gfYXls:'gift',vcfOpen:'contact',vcfGo:'contact',absOpen:'msg',fuProxy:'cfg',fuProxySave:'cfg',certOpen:'rep',undoGo:'cfg',snapNow:'cfg',snapRestore:'cfg',certGo:'rep',srvMode:'cfg',srvPrint:'cfg',riskOpen:'fu',riskPrint:'fu',pmOpen:'msg',pmWa:'msg',pmMark:'msg',pmReset:'cfg',absWa:'msg',absMark:'msg',icsDl:'cfg',devRename:'cfg',devDel:'cfg',asgRemind:'cfg',asgCopyRem:'cfg',asgGo:'cfg',asgFill:'cfg',asgF:'cfg',asgPrint:'cfg',asgDone:'fu',asgAutoNow:'cfg',
   mergeG:'stu',ignG:'stu',unIgn:'stu',unIgnAll:'stu',dupMergeForm:'stu',dateMgr:'cfg',dateMove:'cfg',dateDel:'cfg',bgClear:'cfg',bgDef:'cfg',saveSet:'cfg',exp:'cfg',csvStu:'cfg',sample:'cfg',wipe:'cfg',
   syncRules:'cfg',syncGen:'cfg',syncConnect:'cfg',syncPaste:'cfg',syncCode:'cfg',syncOff:'cfg',
   cashAdd:'cash',cashVoid:'cash',cashPrint:'cash',cashCsv:'cash',cashRst:'cash',cashOpen:'cash',cashDel:'cfg'};
@@ -1750,7 +1750,7 @@ function asgAdminCard(){
   }).join('');
   const unb=st.un.length?`<details class="card" open style="border-color:#e0a800;margin:8px 0"><summary><b>⚠ غير موزّعين</b> <span class="badge r">${st.un.length}</span></summary>${ord(st.un).map(row).join('')}</details>`:'';
   return `<div class="card">${head}
-  <div class="row" style="margin:8px 0">${sel}<span class="muted">${latest?'التوزيع الحالي':'توزيع سابق (للاطلاع)'}</span></div>
+  <div class="row" style="margin:8px 0">${sel}<span class="muted">${latest?'التوزيع الحالي':'توزيع سابق (للاطلاع)'}</span>${(db.asg[ws]||{})._auto==='1'?' <span class="badge" title="تم التوزيع تلقائيًا دون الرجوع لأمين المرحلة">تلقائي</span>':''}</div>
   <div class="row sp"><span><b>${st.done}</b> من <b>${st.assigned}</b> تم افتقادهم${st.un.length?` • <span style="color:#c0392b">${st.un.length} غير موزّع</span>`:''}</span><b>${pct}%</b></div>
   <div class="asbar"><i style="width:${pct}%"></i></div>
   <div class="row" style="margin:8px 0;align-items:stretch">
@@ -1879,9 +1879,10 @@ function myPending(){const ws=asgCur();if(!ws||!ME)return 0;return sorted().filt
 function myFuBanner(){
   if(!secOn()||!ME||!asgOn())return '';
   const ws=asgCur(),P=sorted().filter(s=>asgOwner(s.id,ws)===ME.id&&!asgDoneRec(s.id,ws));
-  if(!P.length)return '';
+  const nc=fuNotifCard(true);
+  if(!P.length)return nc;
   const a=P.filter(s=>fuKind(s.id,ws)==='A').length;
-  return `<div class="card${a?' ka':''}" style="border-color:#e0a800"><b>📋 عليك ${P.length} اسم للافتقاد هذا الأسبوع</b><p class="muted" style="margin:6px 0">${a?`<b style="color:#c0392b">🔴 ${a} غياب (أولوية)</b>`:''}${a&&P.length>a?' و ':''}${P.length>a?`🔵 ${P.length-a} دوري`:''} — لم تفتقدهم بعد.</p><button class="btn sm pri" data-act="goFu">افتح قائمتي</button></div>`;
+  return `<div class="card${a?' ka':''}" style="border-color:#e0a800"><b>📋 عليك ${P.length} اسم للافتقاد هذا الأسبوع</b><p class="muted" style="margin:6px 0">${a?`<b style="color:#c0392b">🔴 ${a} غياب (أولوية)</b>`:''}${a&&P.length>a?' و ':''}${P.length>a?`🔵 ${P.length-a} دوري`:''} — لم تفتقدهم بعد.</p><button class="btn sm pri" data-act="goFu">افتح قائمتي</button></div>`+nc;
 }
 function fuHistory(){
   if(!ME)return '';
@@ -1893,7 +1894,7 @@ function fuHistory(){
   }).join('');
   return out?`<div class="card"><h2 style="margin-top:0">📅 سجل افتقادي (الأسابيع السابقة)</h2>${out}</div>`:'';
 }
-function vFuMine(sub){return vFuMine0(sub)+(sub?'':fuHistory())}
+function vFuMine(sub){return (sub?'':fuNotifCard(false))+vFuMine0(sub)+(sub?'':fuHistory())}
 
 function remMsg(u,list,total){
   const ws=asgCur(),first=(u.name||'').split(' ')[0];
@@ -1975,7 +1976,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='1.3.2',APP_DATE='2026-12-25';
+const APP_VER='1.4.0',APP_DATE='2026-12-25';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2190,8 +2191,29 @@ function icsDl(){
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Youth//AR//','BEGIN:VEVENT','UID:youth-abs-'+d+'@local','DTSTAMP:'+ds+'T000000','DTSTART:'+ds+'T180000','DTEND:'+ds+'T181500','RRULE:FREQ=WEEKLY;BYDAY='+ICS_BY[d],'SUMMARY:'+vcEsc('رسائل الغياب — '+db.settings.cls),'DESCRIPTION:'+vcEsc('افتح نظام المتابعة وأرسل رسائل الغياب للأسماء التي لم تُفتقد بعد'),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:رسائل الغياب','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'];
   dl('تذكير_رسائل_الغياب.ics',L.join('\r\n')+'\r\n','text/calendar;charset=utf-8');
 }
+function asgAutoSetCard(){
+  const on=db.settings.asgAutoOn!==false;
+  const days=Math.max(1,Math.min(7,+db.settings.asgAutoDays||3));
+  const sc=db.settings.asgAutoScope==='need'?'need':'all';
+  const hr=(db.settings.fuNotifHour==null||db.settings.fuNotifHour==='')?18:+db.settings.fuNotifHour;
+  const log=db.settings.asgAutoLog||{};
+  const last=Object.values(log).sort((a,b)=>(String(b.d).localeCompare(String(a.d)))||((b.t||'').localeCompare(a.t||'')))[0];
+  const hrs=[8,9,10,11,12,13,14,15,16,17,18,19,20,21,22];
+  const hrLbl=h=>h===12?'12:00 ظهرًا':h>12?(h-12)+':00 مساءً':h+':00 صباحًا';
+  return `<div class="card"><h2 style="margin-top:0">🤖 التوزيع التلقائي للافتقاد والتنبيهات</h2>
+  <p class="muted" style="margin:0 0 10px">يُسجَّل الغياب تلقائيًا بنهاية يوم الحضور (الجمعة)، وبعد مرور الأيام المحددة دون توزيع يدوي من أمين المرحلة يوزّع النظام الافتقاد تلقائيًا بالتساوي على خدام كل مرحلة.</p>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin-bottom:10px"><input type="checkbox" id="asgAutoOnS" ${on?'checked':''}> تفعيل التوزيع التلقائي دون الرجوع لأمين المرحلة</label>
+  <div class="fg">
+    <div><label>التوزيع التلقائي بعد (يوم من تسجيل الحضور)</label><input type="number" id="asgAutoDaysS" min="1" max="7" value="${days}" style="width:110px"></div>
+    <div><label>نطاق التوزيع التلقائي</label><select id="asgAutoScopeS"><option value="all" ${sc==='all'?'selected':''}>غياب + دوري (كل المخدومين)</option><option value="need" ${sc==='need'?'selected':''}>افتقاد الغياب فقط</option></select></div>
+    <div><label>الساعة الافتراضية لإشعار تذكير الخدام</label><select id="fuNotifHourS">${hrs.map(h=>`<option value="${h}" ${h===hr?'selected':''}>${hrLbl(h)}</option>`).join('')}</select></div>
+  </div>
+  ${last?`<div class="muted" style="font-size:12px;margin-top:8px">آخر توزيع تلقائي: <b>${esc(last.st||'')}</b> ليوم ${fd(last.d)} (${last.a||0} غياب • إجمالي ${last.n||0})</div>`:''}
+  <div class="row" style="margin-top:10px"><button class="btn sm" type="button" data-act="asgAutoNow">▶ فحص وتنفيذ التوزيع التلقائي الآن</button></div>
+  </div>`;
+}
 function remSetCard(){
-  return `<div class="card"><h2 style="margin-top:0">📲 تنبيه رسائل الغياب</h2><p class="muted" style="margin:0 0 8px">في اليوم المحدد يظهر كارت في الرئيسية لكل من له صلاحية الرسائل، بأسماء الغائبين في آخر اجتماع الذين لم يُفتقدوا ولم تُرسل لهم رسالة. (والقائمة متاحة دائمًا من تبويب الافتقاد.)</p><div class="f"><label>يوم التنبيه (قبل الاجتماع)</label><select id="remDayS">${DAYS_AR.map((n,i)=>`<option value="${i}" ${i===absRemDay()?'selected':''}>${n}</option>`).join('')}</select></div><button class="btn" data-act="icsDl">📅 أضف تذكيرًا أسبوعيًا لتقويم الموبايل</button></div>`;
+  return asgAutoSetCard()+`<div class="card"><h2 style="margin-top:0">📲 تنبيه رسائل الغياب</h2><p class="muted" style="margin:0 0 8px">في اليوم المحدد يظهر كارت في الرئيسية لكل من له صلاحية الرسائل، بأسماء الغائبين في آخر اجتماع الذين لم يُفتقدوا ولم تُرسل لهم رسالة. (والقائمة متاحة دائمًا من تبويب الافتقاد.)</p><div class="f"><label>يوم التنبيه (قبل الاجتماع)</label><select id="remDayS">${DAYS_AR.map((n,i)=>`<option value="${i}" ${i===absRemDay()?'selected':''}>${n}</option>`).join('')}</select></div><button class="btn" data-act="icsDl">📅 أضف تذكيرًا أسبوعيًا لتقويم الموبايل</button></div>`;
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;
@@ -3839,6 +3861,234 @@ function autoAbsent(){
     if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render();
   }catch(e){console.warn('autoAbsent',e)}
 }
+
+/* ---------- التوزيع التلقائي للافتقاد (اليوم الثالث من تسجيل الحضور) + إشعارات التذكير التلقائية ---------- */
+const ASG_AUTO_DEFAULT_DAYS=3;
+const FU_NOTIF_KEY='sundaySchool.fuNotif';
+function diffDaysYmd(d1,d2){
+  if(!d1||!d2)return 0;
+  return Math.round((new Date(d2+'T12:00:00')-new Date(d1+'T12:00:00'))/864e5);
+}
+function asgAutoPoolForStage(st){
+  const active=(db.users||[]).filter(u=>u&&u.on!==false&&userHasStage(u,st));
+  const serv=active.filter(u=>u.role==='servant');
+  if(serv.length)return serv;
+  return active.filter(u=>u.role==='stage_admin');
+}
+function autoDistributeFu(manual){
+  try{
+    if(db.settings.asgAutoOn===false){if(manual)toast('التوزيع التلقائي غير مفعّل من الإعدادات');return 0}
+    if(secOn()&&(!ME||!(can('att')||can('fu'))))return 0;
+    const t=trustToday();
+    if(!t){if(manual)toast('جارٍ انتظار تاريخ الخادم الموثوق للمزامنة…');return 0}
+    const delay=Math.max(1,Math.min(7,+db.settings.asgAutoDays||ASG_AUTO_DEFAULT_DAYS));
+    const scope=db.settings.asgAutoScope==='need'?'need':'all';
+    const ys=db.settings.yearStart||'';
+    const cands=Object.keys(db.att||{})
+      .filter(d=>{
+        if(d<AUTO_ABS_FROM||(ys&&d<ys))return false;
+        const rec=db.att[d];if(!rec||!Object.keys(rec).length)return false;
+        const gap=diffDaysYmd(d,t);
+        return gap>=delay&&gap<=14;
+      })
+      .sort();
+    if(!cands.length){
+      if(manual)toast('لا يوجد يوم حضور مرّ عليه '+delay+' أيام ويحتاج توزيعًا تلقائيًا الآن');
+      return 0;
+    }
+    const d=cands[cands.length-1];
+    const attD=db.att[d]||{};
+    const log=db.settings.asgAutoLog=(db.settings.asgAutoLog&&typeof db.settings.asgAutoLog==='object')?db.settings.asgAutoLog:{};
+    const stList=stages(GR);
+    const allAsgKeys=Object.keys(db.asg||{});
+    let totalAssigned=0;
+    const doneStages=[];
+    db.asg=db.asg||{};
+    let map=db.asg[d]?Object.assign({},db.asg[d]):null;
+    let absSet=new Set((map&&map._a?String(map._a).split(','):[]).filter(Boolean));
+    stList.forEach(st=>{
+      const lk=d+'|'+normGr(st);
+      if(log[lk])return;
+      const stuInSt=db.students.filter(s=>stageEq(s.grade,st)&&(!s.added||s.added<=d));
+      if(!stuInSt.length)return;
+      const idSet=new Set(stuInSt.map(s=>s.id));
+      // لا تستبدل توزيعًا يدويًا تم بالفعل لهذه المرحلة في هذا الأسبوع أو بعده
+      const alreadyManual=allAsgKeys.some(ws=>ws>=d&&Object.keys(db.asg[ws]||{}).some(k=>idSet.has(k)));
+      if(alreadyManual)return;
+      const pool=asgAutoPoolForStage(st);
+      if(!pool.length)return;
+      const isAbs=s=>attD[s.id]==='A'||(typeof stats==='function'&&stats(s.id).need);
+      const A=stuInSt.filter(isAbs);
+      const Pn=scope==='need'?[]:stuInSt.filter(s=>!isAbs(s));
+      if(!A.length&&!Pn.length)return;
+      const order=pool.map(u=>u.id).sort((a,b)=>uName(a).localeCompare(uName(b),'ar'));
+      const k=asgKeys().filter(x=>x<d).length;
+      const rotOrder=order.map((_,i)=>order[(i+k)%order.length]);
+      const cnt={};rotOrder.forEach(u=>cnt[u]=0);
+      if(!map)map={_s:scope,_auto:'1'};
+      const give=s=>{
+        let best=rotOrder[0];
+        rotOrder.forEach(u=>{if(cnt[u]<cnt[best])best=u});
+        map[s.id]=best;cnt[best]++;
+      };
+      A.forEach(s=>{give(s);absSet.add(s.id)});
+      Pn.forEach(give);
+      map._s=scope;
+      map._auto='1';
+      log[lk]={d,st,t,n:A.length+Pn.length,a:A.length};
+      totalAssigned+=(A.length+Pn.length);
+      doneStages.push(st+' ('+A.length+' غياب'+(Pn.length?' + '+Pn.length+' دوري':'')+')');
+    });
+    if(!totalAssigned){
+      if(manual)toast('الافتقاد موزّع بالفعل لكل المراحل أو لا يوجد خدام مسجّلون');
+      return 0;
+    }
+    map._a=[...absSet].join(',');
+    db.asg[d]=map;
+    // الاحتفاظ بآخر 60 سجل توزيع تلقائي فقط لتخفيف المزامنة
+    const lks=Object.keys(log).sort();while(lks.length>60)delete log[lks.shift()];
+    if(typeof logEv==='function')logEv('توزيع افتقاد تلقائي (اليوم '+delay+'): '+doneStages.join(' • '));
+    syncAuto();save();
+    toast('🤖 تم التوزيع التلقائي للافتقاد ليوم '+fd(d)+': '+doneStages.join('، '));
+    const ae=document.activeElement;
+    if(!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))render();
+    fuNotifCheck(true);
+    return totalAssigned;
+  }catch(e){console.warn('autoDistributeFu',e);return 0}
+}
+
+/* إشعارات تذكير تلقائية للخدام بدون إرسال من الأمين */
+function fuNotifPref(){
+  const defHr=(db.settings&&db.settings.fuNotifHour!=null&&db.settings.fuNotifHour!=='')?+db.settings.fuNotifHour:18;
+  try{
+    const o=JSON.parse(localStorage.getItem(FU_NOTIF_KEY)||'{}');
+    return {on:!!o.on,hour:(o.hour!=null&&o.hour!=='')?+o.hour:defHr,lastDay:o.lastDay||''};
+  }catch(e){return {on:false,hour:defHr,lastDay:''}}
+}
+function fuNotifSave(p){try{localStorage.setItem(FU_NOTIF_KEY,JSON.stringify(p))}catch(e){}}
+function fuMyPendingInfo(){
+  if(!secOn()||!ME||!asgOn())return {count:0,absCount:0,perCount:0,ws:''};
+  const ws=asgCur();if(!ws)return {count:0,absCount:0,perCount:0,ws:''};
+  const P=sorted().filter(s=>asgOwner(s.id,ws)===ME.id&&!asgDoneRec(s.id,ws));
+  const absCount=P.filter(s=>fuKind(s.id,ws)==='A').length;
+  return {count:P.length,absCount,perCount:P.length-absCount,ws};
+}
+function fuNotifText(info){
+  const parts=[];
+  if(info.absCount)parts.push('🔴 '+info.absCount+' غياب (أولوية)');
+  if(info.perCount)parts.push('🔵 '+info.perCount+' دوري');
+  return {
+    title:'🔔 تذكير بالافتقاد — خدمة مدارس الأحد',
+    body:'عليك '+info.count+' اسم للافتقاد ('+parts.join(' • ')+') — اضغط لفتح قائمتك'
+  };
+}
+function fuNotifSyncSW(info,pref){
+  try{
+    if(!('serviceWorker' in navigator))return;
+    const msgText=info.count?fuNotifText(info):{title:'',body:''};
+    const payload={
+      type:'FU_REMINDER_STATE',
+      data:{
+        enabled:!!(pref.on&&'Notification' in window&&Notification.permission==='granted'),
+        count:info.count,
+        absCount:info.absCount,
+        perCount:info.perCount,
+        ws:info.ws,
+        hour:pref.hour,
+        lastDay:pref.lastDay,
+        title:msgText.title,
+        body:msgText.body
+      }
+    };
+    const send=w=>{try{if(w)w.postMessage(payload)}catch(e){}};
+    if(navigator.serviceWorker.controller)send(navigator.serviceWorker.controller);
+    navigator.serviceWorker.ready.then(reg=>{
+      send(reg.active);
+      if(payload.data.enabled&&'periodicSync' in reg){
+        reg.periodicSync.register('fu-reminder-sync',{minInterval:6*60*60*1000}).catch(()=>{});
+      }
+    }).catch(()=>{});
+  }catch(e){}
+}
+function fuNotifShow(title,body,tag){
+  const opts={body,tag:tag||'fu-rem',renotify:true,dir:'rtl',lang:'ar',icon:'icon-192.png',badge:'icon-192.png',data:{url:'./?tab=fu'}};
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.ready.then(reg=>{
+      if(reg&&reg.showNotification)return reg.showNotification(title,opts);
+      new Notification(title,opts);
+    }).catch(()=>{try{new Notification(title,opts)}catch(e){}});
+  }else{
+    try{new Notification(title,opts)}catch(e){}
+  }
+}
+function fuNotifCheck(force){
+  try{
+    if(!secOn()||!ME||!asgOn())return;
+    const pref=fuNotifPref();
+    const info=fuMyPendingInfo();
+    fuNotifSyncSW(info,pref);
+    if(!('Notification' in window)||Notification.permission!=='granted'||!pref.on)return;
+    if(!info.count)return;
+    const now=new Date(),td=today();
+    if(!force&&(now.getHours()<pref.hour||pref.lastDay===td))return;
+    const msg=fuNotifText(info);
+    fuNotifShow(msg.title,msg.body,'fu-rem-'+(info.ws||'x')+'-'+ME.id);
+    if(!force){pref.lastDay=td;fuNotifSave(pref);fuNotifSyncSW(info,pref)}
+  }catch(e){console.warn('fuNotifCheck',e)}
+}
+function fuNotifCard(compact){
+  if(!secOn()||!ME||!asgOn())return '';
+  if(!('Notification' in window))return '';
+  const perm=Notification.permission,pref=fuNotifPref();
+  const hrs=[8,9,10,11,12,13,14,15,16,17,18,19,20,21,22];
+  const hrLbl=h=>h===12?'12:00 ظهرًا':h>12?(h-12)+':00 مساءً':h+':00 صباحًا';
+  if(perm==='granted'&&pref.on){
+    if(compact)return '';
+    return `<div class="card" style="background:var(--in);border-color:var(--ok)"><div class="row sp" style="flex-wrap:wrap;gap:8px"><span><b>🔔 إشعارات التذكير التلقائي مفعّلة</b> <span class="muted" style="font-size:12px">(يوميًا الساعة ${hrLbl(pref.hour)} عند وجود أسماء متبقية)</span></span><span class="row"><select id="fuMyHour" title="موعد الإشعار اليومي">${hrs.map(h=>`<option value="${h}" ${h===pref.hour?'selected':''}>${hrLbl(h)}</option>`).join('')}</select><button class="btn sm" type="button" data-act="fuNotifTest">تجربة إشعار</button><button class="btn sm dng" type="button" data-act="fuNotifOff">إيقاف</button></span></div></div>`;
+  }
+  if(perm==='denied'){
+    return `<div class="card" style="background:var(--wab);border-color:var(--wa)"><b>🔕 إشعارات المتصفح محظورة</b><p class="muted" style="margin:4px 0 0;font-size:13px">لتلقي تذكيرات الافتقاد التلقائية، اسمح بالإشعارات من أيقونة القفل/الإعدادات بجانب رابط الموقع ثم أعد تحميل الصفحة.</p></div>`;
+  }
+  return `<div class="card" style="border-color:var(--pr2)"><div class="row sp" style="flex-wrap:wrap;gap:8px"><div style="flex:1;min-width:200px"><b>🔔 تفعيل إشعارات التذكير التلقائي بالافتقاد</b><div class="muted" style="font-size:13px;margin-top:2px">يظهر لك إشعار تلقائي من النظام بأسمائك المتبقية يوميًا دون انتظار رسالة من أمين المرحلة.</div></div><button class="btn pri sm" type="button" data-act="fuNotifOn">🔔 تفعيل الإشعارات</button></div></div>`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act;
+  if(a==='asgAutoNow'){if(!can('cfg'))return;autoDistributeFu(true)}
+  else if(a==='fuNotifOn'){
+    if(!('Notification' in window)){toast('المتصفح لا يدعم الإشعارات');return}
+    Notification.requestPermission().then(res=>{
+      if(res==='granted'){
+        const p=fuNotifPref();p.on=true;fuNotifSave(p);
+        fuNotifShow('🔔 تم تفعيل إشعارات الافتقاد','سيصلك تذكير تلقائي من النظام عند وجود أسماء للافتقاد.','fu-on');
+        fuNotifSyncSW(fuMyPendingInfo(),p);
+        toast('تم تفعيل الإشعارات بنجاح ✓');
+      }else toast('لم يتم السماح بالإشعارات');
+      render();
+    }).catch(()=>toast('تعذر طلب إذن الإشعارات'));
+  }
+  else if(a==='fuNotifOff'){const p=fuNotifPref();p.on=false;fuNotifSave(p);fuNotifSyncSW(fuMyPendingInfo(),p);render();toast('تم إيقاف إشعارات التذكير')}
+  else if(a==='fuNotifTest'){
+    const info=fuMyPendingInfo();
+    const msg=info.count?fuNotifText(info):{title:'🔔 تجربة إشعار الافتقاد',body:'الإشعارات تعمل بنجاح! سيظهر لك تنبيه هنا تلقائيًا عند وجود أسماء للافتقاد.'};
+    fuNotifShow(msg.title,msg.body,'fu-test');
+    toast('تم إرسال إشعار تجريبي ✓');
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t)return;
+  if(t.id==='fuMyHour'){const p=fuNotifPref();p.hour=+t.value;fuNotifSave(p);fuNotifSyncSW(fuMyPendingInfo(),p);toast('تم تحديث وقت الإشعار ✓')}
+  else if(t.id==='asgAutoOnS'&&can('cfg')){db.settings.asgAutoOn=t.checked;save();toast('تم الحفظ ✓')}
+  else if(t.id==='asgAutoDaysS'&&can('cfg')){db.settings.asgAutoDays=Math.max(1,Math.min(7,Math.floor(+t.value||3)));save();toast('تم الحفظ ✓')}
+  else if(t.id==='asgAutoScopeS'&&can('cfg')){db.settings.asgAutoScope=t.value==='need'?'need':'all';save();toast('تم الحفظ ✓')}
+  else if(t.id==='fuNotifHourS'&&can('cfg')){db.settings.fuNotifHour=+t.value;save();toast('تم الحفظ ✓')}
+});
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',e=>{
+    if(e.data&&e.data.type==='OPEN_TAB'&&e.data.tab){state.tab=e.data.tab;render();window.scrollTo(0,0)}
+  });
+}
+
 /* ---------- نظام خدمة مدارس الأحد المتكامل ---------- */
 const SS_NR_BG=DEF_BG;
 const SS_NR_SEAS=false;
@@ -5670,9 +5920,11 @@ document.addEventListener('click',e=>{
 applyBG();
 if(db.settings&&isLegacyAppName(db.settings.appName)){db.settings.appName='';try{saveLocal()}catch(e){}}
 lkBoot();authInit();syncAuto();applyTheme();render();syncInit();
-setTimeout(autoAbsent,1500);setInterval(autoAbsent,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoAbsent()});
+try{if(new URLSearchParams(location.search).get('tab')==='fu'){state.tab='fu';render()}}catch(e){}
+const _runAutoJobs=()=>{autoAbsent();autoDistributeFu(false);fuNotifCheck(false)};
+setTimeout(_runAutoJobs,1800);setInterval(_runAutoJobs,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)_runAutoJobs()});
 {const t=(!secOn()||ME)?upBd().filter(x=>x.b.days===0):[];if(t.length)setTimeout(()=>toast('🎂 النهاردة عيد ميلاد '+t.map(x=>x.s.name.split(' ')[0]).join(' و ')),700)}
-if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=1.3.2',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})});
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=1.4.0',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})});
 </script>
 <script type="module" src="auth.js"></script>
 </body>
