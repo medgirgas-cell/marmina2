@@ -920,8 +920,25 @@ function vSetAdmin(){
 /* ---------- modal ---------- */
 function openM(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on')}
 function closeM(){$('#modal').classList.remove('on')}
+function allowedStudentGrades(s){
+  const restricted=typeof secOn==='function'&&secOn()&&typeof ME!=='undefined'&&ME&&ME.role!=='admin'&&(ME.grades||[]).length>0;
+  const base=restricted?GR.filter(g=>userHasStage(ME,g)):GR.slice();
+  const list=base.slice();
+  const hasCur=!!(s&&s.grade);
+  const curOutside=hasCur&&!list.includes(s.grade);
+  if(curOutside)list.push(s.grade);
+  return {list,restricted,base,curOutside};
+}
 function studentForm(s){
   s=s||{};FPH=s.photo||'';
+  const ag=allowedStudentGrades(s);
+  const grBlank=(!ag.restricted||(s.id&&!s.grade)||!ag.list.length)?'<option value="">—</option>':'';
+  const grOpts=ag.list.map((g,i)=>{
+    const sel=s.grade===g||(!s.id&&!s.grade&&ag.restricted&&i===0);
+    const outTag=(ag.restricted&&!ag.base.includes(g))?' (خارج مرحلتك — محفوظ كما هو)':'';
+    return `<option value="${esc(g)}" ${sel?'selected':''}>${esc(g)}${outTag}</option>`;
+  }).join('');
+  const grHint=ag.restricted?` <small class="muted">(${esc(userStages(ME).join('، '))})</small>`:'';
   openM(`<h2>${s.id?'تعديل بيانات':'إضافة مخدوم'}</h2>
   ${!s.id&&sessions().length?`<div class="muted" style="background:var(--in);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px">ℹ️ مخدوم جديد: الاجتماعات السابقة (${sessions().length}) <b>لن تُحتسب عليه</b>، وتبدأ نسبته من أول اجتماع يُسجَّل له. يظهر «جديد» بدل النسبة حتى يحضر ${NEWMIN} اجتماعات.</div>`:''}
   <div class="row" style="margin-bottom:12px"><span id="fPrev">${av({name:s.name,photo:FPH},72)}</span><label class="btn sm" style="margin:0;color:var(--tx)">📷 كاميرا<input type="file" data-ph="f" accept="image/*" capture="user" hidden></label><label class="btn sm" style="margin:0;color:var(--tx)">🖼 من الجهاز / المعرض<input type="file" data-ph="f" accept="image/*" hidden></label><button class="btn sm dng" type="button" data-act="phDel">إزالة الصورة</button></div><div class="fg">
@@ -930,7 +947,7 @@ function studentForm(s){
   <div><label>تليفون ولي الأمر</label><input id="fPP" inputmode="tel" value="${esc(s.parentPhone)}"></div>
   <div><label>تاريخ الميلاد</label><input type="date" id="fB" value="${esc(s.birth)}"></div>
   <div><label>الجنس</label><select id="fS"><option value="">—</option><option value="M" ${s.sex==='M'?'selected':''}>ذكر</option><option value="F" ${s.sex==='F'?'selected':''}>أنثى</option></select></div>
-  <div><label>الفصل / الصف</label><select id="fG"><option value="">—</option>${GR.map(g=>`<option ${s.grade===g?'selected':''}>${g}</option>`).join('')}</select></div></div>
+  <div><label>الفصل / الصف${grHint}</label><select id="fG">${grBlank}${grOpts}</select></div></div>
   <div class="f" style="margin-top:10px"><label>العنوان</label><input id="fA" style="width:100%" value="${esc(s.address)}"></div>
   <div class="f"><label>ملاحظات مهمة</label><textarea id="fT">${esc(s.notes)}</textarea></div>
   <div id="dupw"></div>
@@ -972,7 +989,12 @@ document.addEventListener('click',e=>{
     case 'saveStudent':{
       const name=$('#fN').value.trim();if(!name){toast('اكتب الاسم');return}
       if(!t.dataset.force&&findDups(name,$('#fP').value,id).length){dupWarn();toast('⚠ يوجد تكرار محتمل — راجع التنبيه');return}
-      const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:$('#fG').value,sex:$('#fS').value};
+      const grVal=$('#fG').value,curS=id?stu(id):null,ag=allowedStudentGrades(curS);
+      if(ag.restricted){
+        if(!grVal){toast('اختر الفصل من مرحلتك');return}
+        if(!ag.base.includes(grVal)&&!(curS&&curS.grade===grVal)){toast('🔒 لا يمكنك حفظ مخدوم خارج مرحلتك ('+userStages(ME).join('، ')+')');return}
+      }
+      const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:grVal,sex:$('#fS').value};
       const dups=t.dataset.force?findDups(name,$('#fP').value,id):[];let sid2=id;
       if(id){Object.assign(stu(id),o)}else{sid2=uid();db.students.push(Object.assign({id:sid2,added:today()},o))}
       dups.forEach(x=>setNoDup(sid2,x.s.id));
@@ -1934,7 +1956,9 @@ document.addEventListener('click',e=>{
   else{
     const did=t.dataset.id,d=stu(did),fs=$('#fSave');if(!d||!fs)return;
     const tid=fs.dataset.id,name=$('#fN').value.trim();if(!name){toast('اكتب الاسم');return}
-    const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:$('#fG').value,sex:$('#fS').value};
+    const grVal=$('#fG').value,curS=tid?stu(tid):null,ag=allowedStudentGrades(curS);
+    if(ag.restricted&&grVal&&!ag.base.includes(grVal)&&!(curS&&curS.grade===grVal)){toast('🔒 لا يمكنك حفظ مخدوم خارج مرحلتك ('+userStages(ME).join('، ')+')');return}
+    const o={photo:FPH,name,phone:$('#fP').value.trim(),parentPhone:$('#fPP').value.trim(),birth:$('#fB').value,address:$('#fA').value.trim(),notes:$('#fT').value.trim(),grade:grVal,sex:$('#fS').value};
     if(tid&&stu(tid)){
       if(!confirm('دمج ('+name+') في ('+d.name+')؟ لا يمكن التراجع.'))return;
       snapBefore('دمج سجلات مكررة');Object.assign(stu(tid),o);logEv('دمج سجلات مكررة: '+name+' ← '+d.name);mergeInto(did,tid);
@@ -1949,7 +1973,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='1.2.0',APP_DATE='2026-12-25';
+const APP_VER='1.3.0',APP_DATE='2026-12-25';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -2478,7 +2502,9 @@ document.addEventListener('change',e=>{
 
 /* ===== منظومة الهدايا (مواظبة شهرية • نقاط • مناسبات • مخزون • سجل) ===== */
 const GF_MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const GF_K={att:'مواظبة',pts:'نقاط',bd:'عيد ميلاد',occ:'مناسبة',man:'يدوي','in':'توريد'};
+const GF_K={att:'مواظبة',pts:'نقاط',bd:'عيد ميلاد',occ:'مناسبة',man:'يدوي',grp:'جماعي','in':'توريد'};
+const GF_SEX={M:'بنين',F:'بنات'};
+const gfQty=x=>x&&x.k==='grp'?(+x.n||1):1;
 const gfMName=M=>{const p=String(M).split('-');return (GF_MN[+p[1]-1]||'')+' '+p[0]};
 function gfDb(){const g=(db.gf&&typeof db.gf==='object')?db.gf:(db.gf={});['stock','pts','log','occ','wk'].forEach(k=>{if(!g[k]||typeof g[k]!=='object')g[k]={}});return g}
 const gfMoney=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US')+' ج';
@@ -2540,11 +2566,11 @@ const gfRankM=['🥇','🥈','🥉'];
 
 function vGifts(){
   const t=state.gt||'m',M=t==='m'?gfMonM():gfMon(),low=gfLow();
-  const tabs=[['m','🗓 مواظبة الشهر'],['p','⭐ النقاط'],['o','🎉 المناسبات'],['s','📦 المخزون'],['l','📜 السجل'],['x','💰 المصروفات'],['b','🎂 بيان أعياد الميلاد'],['y','📋 هدايا العام']];
-  const head=`<div class="card"><div class="row sp"><h2 style="margin:0">🎁 الهدايا</h2>${(t==='m'||t==='p'||t==='o'||t==='x')?`<div class="row"><label style="margin:0">الشهر</label><input type="month" id="gfM" value="${M}"></div>`:''}</div>
+  const tabs=[['m','🗓 مواظبة الشهر'],['p','⭐ النقاط'],['o','🎉 المناسبات'],['grp','👥 هدايا جماعية'],['s','📦 المخزون'],['l','📜 السجل'],['x','💰 المصروفات'],['b','🎂 بيان أعياد الميلاد'],['y','📋 هدايا العام']];
+  const head=`<div class="card"><div class="row sp"><h2 style="margin:0">🎁 الهدايا</h2>${(t==='m'||t==='p'||t==='o'||t==='grp'||t==='x')?`<div class="row"><label style="margin:0">الشهر</label><input type="month" id="gfM" value="${M}"></div>`:''}</div>
   <div class="tg" style="margin-top:10px;flex-wrap:wrap">${tabs.map(x=>`<button class="${t===x[0]?'P on':''}" data-act="gfT" data-v="${x[0]}">${x[1]}${x[0]==='s'&&low.length?` <span class="badge r">${low.length}</span>`:''}</button>`).join('')}</div>
   ${low.length&&t!=='s'?`<div style="margin-top:10px"><span class="badge r">⚠ مخزون منخفض:</span> ${low.map(gfLowTxt).join('، ')}</div>`:''}</div>`;
-  return head+({m:gfViewM,p:gfViewP,o:gfViewO,s:gfViewS,l:gfViewL,x:gfViewX,b:gfViewB,y:gfViewY}[t]||gfViewM)(M);
+  return head+({m:gfViewM,p:gfViewP,o:gfViewO,grp:gfViewGrp,s:gfViewS,l:gfViewL,x:gfViewX,b:gfViewB,y:gfViewY}[t]||gfViewM)(M);
 }
 
 /* 1) مواظبة الشهر */
@@ -2606,7 +2632,7 @@ function gfViewL(){
   const st=gfStock().filter(x=>(+x.q||0)>0);
   return `<div class="card"><h3 style="margin-top:0">تسجيل هدية يدوية</h3>${!can('cfg')?'<span class="muted">لأمين المرحلة فقط</span>':st.length?`<div data-gfbox><div class="fg"><div><label>المخدوم</label><select id="gfMs">${sorted().map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div><div><label>الهدية</label><select class="gfG">${st.map(x=>`<option value="${x.id}">${esc(x.n)} (متاح ${x.q})</option>`).join('')}</select></div><div><label>السبب / ملاحظة</label><input id="gfMw" placeholder="اختياري"></div></div><div style="margin-top:8px"><button class="btn pri" data-act="gfMan">🎁 تسجيل</button></div></div>`:'<span class="muted">أضف هدايا للمخزون أولًا</span>'}</div>
   <div class="card"><div class="row sp"><h3 style="margin:0">سجل الهدايا</h3>${can('cfg')?'<button class="btn sm dng" data-act="gfLogClearOpen">🗑 مسح السجل</button>':''}<select id="gfLK"><option value="">كل الأنواع</option>${Object.keys(GF_K).map(k=>`<option value="${k}" ${f===k?'selected':''}>${GF_K[k]}</option>`).join('')}</select></div>
-  ${list.length?`<div class="tw"><table><tr><th>التاريخ</th><th>النوع</th><th>المخدوم</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th></th></tr>${list.map(x=>`<tr><td>${fd(x.d)}</td><td><span class="badge">${GF_K[x.k]||x.k}</span></td><td>${x.k==='in'?'—':esc(x.nm)}</td><td>${esc(x.g)}${x.k==='in'?' (+'+(+x.n||0)+')':''}</td><td>${x.k==='in'?((+x.pr||0)?gfMoney((+x.n||0)*(+x.pr||0)):'—'):((+x.v||0)?gfMoney(x.v):'—')}</td><td class="muted">${esc(x.why||'')}${x.by?' • '+esc(x.by):''}</td><td><button class="btn sm dng" data-act="gfUndo" data-id="${x.id}">تراجع</button></td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد سجلات بعد</div>'}</div>`;
+  ${list.length?`<div class="tw"><table><tr><th>التاريخ</th><th>النوع</th><th>المخدوم</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th></th></tr>${list.map(x=>`<tr><td>${fd(x.d)}</td><td><span class="badge">${GF_K[x.k]||x.k}</span></td><td>${x.k==='in'?'—':x.k==='grp'?`<span class="badge">${GF_SEX[x.sex]||'جماعي'}</span>${x.st?' '+esc(x.st):''}`:esc(x.nm)}</td><td>${esc(x.g)}${x.k==='in'?' (+'+(+x.n||0)+')':x.k==='grp'?' (×'+(+x.n||1)+')':''}</td><td>${x.k==='in'?((+x.pr||0)?gfMoney((+x.n||0)*(+x.pr||0)):'—'):((+x.v||0)?gfMoney(x.v):'—')}</td><td class="muted">${esc(x.why||'')}${x.by?' • '+esc(x.by):''}</td><td><button class="btn sm dng" data-act="gfUndo" data-id="${x.id}">تراجع</button></td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد سجلات بعد</div>'}</div>`;
 }
 
 /* 6) المصروفات */
@@ -2614,9 +2640,10 @@ function gfExpData(M){
   const L=Object.values(gfDb().log),Y=M.slice(0,4),val=x=>+x.v||0,buy=x=>(+x.n||0)*(+x.pr||0);
   const mo=L.filter(x=>String(x.d).startsWith(M)),yr=L.filter(x=>String(x.d).startsWith(Y));
   const giv=a=>a.filter(x=>x.k!=='in'),buys=a=>a.filter(x=>x.k==='in');
-  const byK={};giv(mo).forEach(x=>{const o=byK[x.k]=byK[x.k]||{c:0,v:0};o.c++;o.v+=val(x)});
-  const byG={};giv(mo).forEach(x=>{const o=byG[x.g]=byG[x.g]||{c:0,v:0};o.c++;o.v+=val(x)});
-  return {byK,byG,gm:giv(mo).reduce((s,x)=>s+val(x),0),gc:giv(mo).length,bm:buys(mo).reduce((s,x)=>s+buy(x),0),
+  const byK={};giv(mo).forEach(x=>{const o=byK[x.k]=byK[x.k]||{c:0,v:0};o.c+=gfQty(x);o.v+=val(x)});
+  const byG={};giv(mo).forEach(x=>{const o=byG[x.g]=byG[x.g]||{c:0,v:0};o.c+=gfQty(x);o.v+=val(x)});
+  const grpMo=mo.filter(x=>x.k==='grp'),grpB=grpMo.filter(x=>x.sex==='M').reduce((s,x)=>s+gfQty(x),0),grpF=grpMo.filter(x=>x.sex==='F').reduce((s,x)=>s+gfQty(x),0);
+  return {byK,byG,grpB,grpF,gm:giv(mo).reduce((s,x)=>s+val(x),0),gc:giv(mo).reduce((s,x)=>s+gfQty(x),0),bm:buys(mo).reduce((s,x)=>s+buy(x),0),
     gy:giv(yr).reduce((s,x)=>s+val(x),0),by:buys(yr).reduce((s,x)=>s+buy(x),0),nov:giv(mo).filter(x=>!val(x)).length,
     sv:gfStock().reduce((s,x)=>s+(+x.q||0)*(+x.pr||0),0)};
 }
@@ -2625,6 +2652,7 @@ function gfViewX(M){
   const tr=(a,b,c)=>`<tr><td>${a}</td><td>${b}</td><td><b>${c}</b></td></tr>`;
   return `<div class="card"><div class="row sp"><h3 style="margin:0">مصروفات الهدايا — ${gfMName(M)}</h3><button class="btn" data-act="gfExpPrint">🖨 طباعة التقرير</button></div>
   <div class="fg" style="margin-top:10px"><div class="card" style="background:var(--in);margin:0"><div class="muted">قيمة ما سُلِّم هذا الشهر</div><b style="font-size:20px">${gfMoney(D.gm)}</b><div class="muted">${D.gc} هدية</div></div><div class="card" style="background:var(--in);margin:0"><div class="muted">مشتريات (توريد) هذا الشهر</div><b style="font-size:20px">${gfMoney(D.bm)}</b></div><div class="card" style="background:var(--in);margin:0"><div class="muted">قيمة المخزون الحالي</div><b style="font-size:20px">${gfMoney(D.sv)}</b></div></div>
+  ${(D.grpB||D.grpF)?`<div class="row" style="margin-top:8px;flex-wrap:wrap"><span class="badge">👥 جماعية الشهر: ${D.grpB+D.grpF}</span><span class="badge" style="background:#2f559722;color:#2f5597">👦 بنين: ${D.grpB}</span><span class="badge" style="background:#c2185b22;color:#c2185b">👧 بنات: ${D.grpF}</span></div>`:''}
   <p class="muted" style="margin:8px 0 0">إجمالي سنة ${Y}: مُسلَّم <b>${gfMoney(D.gy)}</b> • مشتريات <b>${gfMoney(D.by)}</b></p>${D.nov?`<p style="margin:6px 0 0"><span class="badge y">⚠</span> ${D.nov} تسليم بدون قيمة (هدية بلا سعر وقت التسليم) — حدّد سعر الوحدة من تبويب المخزون.</p>`:''}</div>
   <div class="card"><h3 style="margin-top:0">حسب نوع التوزيع</h3>${Object.keys(D.byK).length?`<div class="tw"><table><tr><th>النوع</th><th>العدد</th><th>القيمة</th></tr>${Object.keys(D.byK).map(k=>tr(GF_K[k]||k,D.byK[k].c,gfMoney(D.byK[k].v))).join('')}</table></div>`:'<div class="empty">لا توجد تسليمات في هذا الشهر</div>'}</div>
   <div class="card"><h3 style="margin-top:0">حسب الهدية</h3>${Object.keys(D.byG).length?`<div class="tw"><table><tr><th>الهدية</th><th>العدد</th><th>القيمة</th></tr>${Object.keys(D.byG).map(k=>tr(esc(k),D.byG[k].c,gfMoney(D.byG[k].v))).join('')}</table></div>`:'<div class="empty">—</div>'}</div>`;
@@ -2691,8 +2719,9 @@ function gfYData(S){
   const a=S+'-09-01',b=(S+1)+'-08-31',L=Object.values(gfDb().log).filter(x=>x&&x.d&&String(x.d)>=a&&String(x.d)<=b);
   const list=L.filter(x=>x.k!=='in').sort((x,y)=>String(x.d).localeCompare(String(y.d))||String(x.id).localeCompare(String(y.id)));
   const buys=L.filter(x=>x.k==='in'),byK={};
-  list.forEach(x=>{const o=byK[x.k]=byK[x.k]||{c:0,v:0};o.c++;o.v+=+x.v||0});
-  return {list,buys,byK,tot:list.reduce((s,x)=>s+(+x.v||0),0),buy:buys.reduce((s,x)=>s+(+x.n||0)*(+x.pr||0),0)};
+  list.forEach(x=>{const o=byK[x.k]=byK[x.k]||{c:0,v:0};o.c+=gfQty(x);o.v+=+x.v||0});
+  const grpL=list.filter(x=>x.k==='grp'),grpB=grpL.filter(x=>x.sex==='M').reduce((s,x)=>s+gfQty(x),0),grpF=grpL.filter(x=>x.sex==='F').reduce((s,x)=>s+gfQty(x),0),grpV=grpL.reduce((s,x)=>s+(+x.v||0),0);
+  return {list,buys,byK,cnt:list.reduce((s,x)=>s+gfQty(x),0),grpB,grpF,grpV,tot:list.reduce((s,x)=>s+(+x.v||0),0),buy:buys.reduce((s,x)=>s+(+x.n||0)*(+x.pr||0),0)};
 }
 /* ---------- هدايا العام بالأسماء ---------- */
 function gfNData(S){
@@ -2700,6 +2729,7 @@ function gfNData(S){
   const mn=m=>GF_MN[+String(m).slice(5,7)-1]||String(m);
   const blank=(sid,name)=>({sid,name,att:[],bd:0,occ:[],oth:[],v:0,n:0,unp:0});
   D.list.forEach(x=>{
+    if(x.k==='grp')return;
     const key=x.sid||('n:'+x.nm);
     const r=M[key]=M[key]||blank(x.sid,x.nm||'');
     r.n++;r.v+=+x.v||0;if(!(+x.v))r.unp++;
@@ -2738,7 +2768,7 @@ function gfViewYn(){
   <div class="card">${N.rows.length?`<div class="tw"><table><tr><th>م</th><th>الاسم</th><th>مواظبة</th><th>عيد ميلاد</th><th>مناسبات</th>${N.hasOth?'<th>أخرى</th>':''}<th>إجمالي القيمة</th></tr>
   ${N.rows.map((r,i)=>`<tr${r.n?'':' style="opacity:.6"'}><td>${i+1}</td><td>${esc(r.name)}${r.n?'':' <span class="badge">لم يستلم</span>'}</td><td>${esc(N.attT(r))}</td><td>${N.bdT(r)}</td><td>${esc(N.occT(r))}</td>${N.hasOth?`<td class="muted">${esc(N.othT(r))}</td>`:''}<td><b>${r.v?gfMoney(r.v):'—'}</b>${r.unp&&r.n?' <span class="muted" title="تتضمن هدية بدون سعر">*</span>':''}</td></tr>`).join('')}
   <tr style="font-weight:700;background:var(--in)"><td></td><td>الإجمالي (${T.stu} مخدوم)</td><td>${T.att} هدية</td><td>${T.bd}</td><td>${T.occ} هدية</td>${N.hasOth?`<td>${T.oth}</td>`:''}<td>${gfMoney(T.v)}</td></tr></table></div>
-  ${T.unp?`<p class="muted" style="margin:8px 0 0">* ${T.unp} هدية بدون سعر مسجَّل في المخزون، وتُحسب بقيمة صفر في الإجمالي.</p>`:''}`:'<div class="empty">لا توجد هدايا مسلَّمة مطابقة في هذا العام</div>'}</div>`;
+  ${gfGrpYearNote(gfSY())}${T.unp?`<p class="muted" style="margin:8px 0 0">* ${T.unp} هدية بدون سعر مسجَّل في المخزون، وتُحسب بقيمة صفر في الإجمالي.</p>`:''}`:'<div class="empty">لا توجد هدايا مسلَّمة مطابقة في هذا العام</div>'}</div>`;
 }
 function gfViewY(){
   const n=state.gyv!=='d';
@@ -2749,10 +2779,134 @@ function gfViewYd(){
   const box=(a,b)=>`<div class="card" style="background:var(--in);margin:0"><div class="muted">${a}</div><b style="font-size:20px">${b}</b></div>`;
   return `<div class="card"><div class="row sp"><h3 style="margin:0">📋 الهدايا المسلَّمة — ${gfSYName(S)}</h3>${gfSYSel(S)}</div>
   <p class="muted" style="margin:6px 0 0">كل الهدايا المسلَّمة من <b>سبتمبر ${S}</b> إلى <b>أغسطس ${S+1}</b> (مواظبة • نقاط • أعياد ميلاد • مناسبات • يدوي) مع كل التفاصيل.</p>
-  <div class="fg" style="margin-top:10px">${box('عدد الهدايا',D.list.length)}${box('قيمة المسلَّم',gfMoney(D.tot))}${box('مشتريات العام (توريد)',gfMoney(D.buy))}</div>
+  <div class="fg" style="margin-top:10px">${box('عدد الهدايا',D.cnt)}${box('قيمة المسلَّم',gfMoney(D.tot))}${box('مشتريات العام (توريد)',gfMoney(D.buy))}</div>
   ${Object.keys(D.byK).length?`<div class="row" style="margin-top:8px;flex-wrap:wrap">${Object.keys(D.byK).map(k=>`<span class="badge">${GF_K[k]||k}: ${D.byK[k].c} • ${gfMoney(D.byK[k].v)}</span>`).join('')}</div>`:''}
   <div class="row sp" style="margin-top:10px"><span class="row"><label style="margin:0">النوع</label><select id="gfYK"><option value="">الكل</option>${Object.keys(GF_K).filter(k=>k!=='in').map(k=>`<option value="${k}" ${f===k?'selected':''}>${GF_K[k]}</option>`).join('')}</select></span><span class="row"><button class="btn" data-act="gfYPrt">🖨 طباعة</button><button class="btn" data-act="gfYXls">⬇ Excel</button></span></div></div>
-  <div class="card">${rows.length?`<div class="tw"><table><tr><th>م</th><th>التاريخ</th><th>الاسم</th><th>النوع</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th>سلّمها</th><th>الصندوق</th></tr>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${fd(x.d)}</td><td>${esc(x.nm)}</td><td><span class="badge">${GF_K[x.k]||x.k}</span></td><td>${esc(x.g)}</td><td>${(+x.v||0)?gfMoney(x.v):'—'}</td><td class="muted">${esc(x.why||'')}</td><td class="muted">${esc(x.by||'')}</td><td>${gfCashLbl(x)}</td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد هدايا مسلَّمة في هذا العام</div>'}</div>`;
+  <div class="card">${rows.length?`<div class="tw"><table><tr><th>م</th><th>التاريخ</th><th>الاسم</th><th>النوع</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th>سلّمها</th><th>الصندوق</th></tr>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${fd(x.d)}</td><td>${x.k==='grp'?`<span class="badge" style="background:${x.sex==='M'?'#2f559722;color:#2f5597':'#c2185b22;color:#c2185b'}">${GF_SEX[x.sex]||'جماعي'}</span>${x.st?' '+esc(x.st):''}`:esc(x.nm)}</td><td><span class="badge">${GF_K[x.k]||x.k}</span></td><td>${esc(x.g)}${x.k==='grp'?' (×'+(+x.n||1)+')':''}</td><td>${(+x.v||0)?gfMoney(x.v):'—'}</td><td class="muted">${esc(x.why||'')}</td><td class="muted">${esc(x.by||'')}</td><td>${gfCashLbl(x)}</td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد هدايا مسلَّمة في هذا العام</div>'}</div>`;
+}
+
+/* ===== الهدايا الجماعية بيوم الحضور (مُصنَّفة بنين / بنات) ===== */
+function gfGrpYearNote(S){
+  const D=gfYData(S);if(!D.grpB&&!D.grpF)return '';
+  return `<p class="muted" style="margin:8px 0 0">👥 توجد هدايا جماعية في هذا العام: <b>${D.grpB+D.grpF}</b> هدية (بنين: ${D.grpB} • بنات: ${D.grpF}) بقيمة ${gfMoney(D.grpV)} — تظهر بتفاصيلها في تبويب «👥 هدايا جماعية» و«📅 حسب التاريخ».</p>`;
+}
+function gfAttSexCounts(d,st){
+  const att=(db.att&&db.att[d])||{};
+  let M=0,F=0,U=0,tot=0;
+  sorted().forEach(s=>{
+    if(st&&!stageEq(s.grade,st))return;
+    if(att[s.id]==='P'){
+      tot++;
+      if(s.sex==='M')M++;
+      else if(s.sex==='F')F++;
+      else U++;
+    }
+  });
+  return {M,F,U,tot};
+}
+function gfGrpRowVisible(x){
+  if(!x||x.k!=='grp')return false;
+  if(typeof secOn==='function'&&secOn()&&typeof ME!=='undefined'&&ME&&ME.role!=='admin'&&(ME.grades||[]).length){
+    if(x.st&&!userHasStage(ME,x.st))return false;
+  }
+  if(state.gr&&x.st&&!stageEq(x.st,state.gr))return false;
+  return true;
+}
+function gfGrpMonthRows(M){
+  return Object.values(gfDb().log).filter(x=>gfGrpRowVisible(x)&&String(x.d||'').startsWith(M)).sort((a,b)=>String(b.d).localeCompare(String(a.d))||String(b.id).localeCompare(String(a.id)));
+}
+function gfGrpSummary(rows){
+  let bN=0,fN=0,bV=0,fV=0;
+  const byDay={};
+  rows.forEach(x=>{
+    const q=gfQty(x),v=+x.v||0;
+    if(x.sex==='M'){bN+=q;bV+=v}else{fN+=q;fV+=v}
+    const o=byDay[x.d]=byDay[x.d]||{d:x.d,bN:0,fN:0,bV:0,fV:0,items:new Set()};
+    if(x.sex==='M'){o.bN+=q;o.bV+=v}else{o.fN+=q;o.fV+=v}
+    if(x.g)o.items.add(x.g);
+  });
+  const totN=bN+fN,totV=cashR(bV+fV);
+  const pctB=totN?Math.round(bN/totN*100):0,pctF=totN?(100-pctB):0;
+  const days=Object.values(byDay).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  return {bN,fN,bV:cashR(bV),fV:cashR(fV),totN,totV,pctB,pctF,days};
+}
+function gfGrpDefaultDate(M){
+  if(state.ggrd&&String(state.ggrd).startsWith(M))return state.ggrd;
+  const ms=sessions().filter(d=>d.startsWith(M));
+  if(ms.length)return ms[ms.length-1];
+  const allS=sessions();
+  if(allS.length)return allS[allS.length-1];
+  return today();
+}
+function gfViewGrp(M){
+  const st=gfStock().filter(x=>(+x.q||0)>0);
+  const vis=visStages();
+  const restricted=typeof secOn==='function'&&secOn()&&typeof ME!=='undefined'&&ME&&ME.role!=='admin'&&(ME.grades||[]).length>0;
+  const curSt=(restricted&&vis.length===1)?vis[0]:(state.ggrs!=null?state.ggrs:(state.gr||(vis.length===1?vis[0]:'')));
+  const d=gfGrpDefaultDate(M);
+  const cnt=gfAttSexCounts(d,curSt);
+  const sess=sessions().slice(-24).reverse();
+  const canAdd=can('gift');
+  const rows=gfGrpMonthRows(M);
+  const S=gfGrpSummary(rows);
+  const selG=state.ggrg!=null?state.ggrg:(st.length?st[0].id:'__man');
+  const isMan=!st.length||selG==='__man';
+  const curIt=!isMan?gfDb().stock[selG]:null;
+  const uPr=curIt?(+curIt.pr||0):(+(state.ggrpr||0)||0);
+  const nbVal=state.ggrnb!=null?state.ggrnb:cnt.M;
+  const nfVal=state.ggrnf!=null?state.ggrnf:cnt.F;
+  const bar=S.totN?`<div style="display:flex;height:12px;border-radius:8px;overflow:hidden;margin-top:10px;background:var(--in)">
+    ${S.bN?`<div style="width:${S.pctB}%;background:#2f5597" title="بنين: ${S.bN} (${S.pctB}%)"></div>`:''}
+    ${S.fN?`<div style="width:${S.pctF}%;background:#c2185b" title="بنات: ${S.fN} (${S.pctF}%)"></div>`:''}
+  </div>`:'';
+  const form=canAdd?`<div class="card"><h3 style="margin-top:0">👥 تسجيل هدايا جماعية بيوم الحضور</h3>
+  <p class="muted" style="margin:0 0 10px">تُسجَّل الهدايا الجماعية مُصنَّفة إلى <b>بنين</b> و<b>بنات</b> حسب يوم الحضور، وتُخصم تلقائيًا من المخزون (أو تُسجَّل كهدية يدوية) وتظهر في المصروفات والسجل.</p>
+  <div class="fg">
+    <div><label>تاريخ يوم الحضور</label><input type="date" id="gfGrD" value="${esc(d)}"></div>
+    ${sess.length?`<div><label>اختيار سريع من أيام الحضور</label><select id="gfGrDS"><option value="">— اختر اجتماعًا —</option>${sess.map(sd=>`<option value="${sd}" ${sd===d?'selected':''}>${fd(sd)}</option>`).join('')}</select></div>`:''}
+    <div><label>المرحلة</label><select id="gfGrSt">${(!restricted||vis.length>1)?'<option value="">كل المراحل</option>':''}${vis.map(g=>`<option value="${esc(g)}" ${stageEq(curSt,g)?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+    <div><label>الهدية / المصدر</label><select id="gfGrG">${st.map(x=>`<option value="${x.id}" ${selG===x.id?'selected':''}>${esc(x.n)} (متاح ${x.q}${x.pr?' • '+gfMoney(x.pr):''})</option>`).join('')}<option value="__man" ${isMan?'selected':''}>➕ هدية يدوية (بدون خصم مخزون)</option></select></div>
+  </div>
+  ${isMan?`<div class="fg" style="margin-top:8px"><div><label>اسم الهدية *</label><input id="gfGrNm" value="${esc(state.ggrnm||'')}" placeholder="مثلًا: شوكولاتة / عصير / ستيكر"></div><div><label>سعر الوحدة (ج) — اختياري</label><input id="gfGrPr" type="number" min="0" step="0.5" value="${esc(state.ggrpr||'')}" placeholder="0"></div></div>`:''}
+  <div class="row sp" style="margin-top:10px;background:var(--in);border-radius:10px;padding:8px 12px;flex-wrap:wrap;gap:8px">
+    <span>📊 حضور يوم <b>${fd(d)}</b>${curSt?' ('+esc(curSt)+')':''}: <span class="badge" style="background:#2f559722;color:#2f5597">👦 بنين: ${cnt.M}</span> <span class="badge" style="background:#c2185b22;color:#c2185b">👧 بنات: ${cnt.F}</span>${cnt.U?` <span class="badge y">غير محدد الجنس: ${cnt.U}</span>`:''}</span>
+    <button class="btn sm" type="button" data-act="gfGrpFill" data-m="${cnt.M}" data-f="${cnt.F}">📋 تعبئة الأعداد من حضور اليوم</button>
+  </div>
+  <div class="g2" style="margin-top:10px">
+    <div class="card" style="margin:0;border-color:#2f559755;background:#2f55970d">
+      <label style="color:#2f5597;font-weight:700;display:block;margin-bottom:6px">👦 عدد هدايا البنين</label>
+      <input id="gfGrNB" type="number" min="0" step="1" value="${nbVal}" style="width:100%;font-size:18px;font-weight:700">
+      <div class="muted" id="gfGrSubB" style="font-size:12px;margin-top:4px">${uPr?gfMoney((+nbVal||0)*uPr):'—'}</div>
+    </div>
+    <div class="card" style="margin:0;border-color:#c2185b55;background:#c2185b0d">
+      <label style="color:#c2185b;font-weight:700;display:block;margin-bottom:6px">👧 عدد هدايا البنات</label>
+      <input id="gfGrNF" type="number" min="0" step="1" value="${nfVal}" style="width:100%;font-size:18px;font-weight:700">
+      <div class="muted" id="gfGrSubF" style="font-size:12px;margin-top:4px">${uPr?gfMoney((+nfVal||0)*uPr):'—'}</div>
+    </div>
+  </div>
+  <div class="f" style="margin-top:10px"><label>ملاحظة / مناسبة اليوم (اختياري)</label><input id="gfGrW" value="${esc(state.ggrw||'')}" placeholder="مثلًا: توزيع ختام الدرس / احتفال"></div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-act="gfGrpAdd">🎁 تسجيل الهدايا الجماعية</button><span class="muted" id="gfGrTotHint">الإجمالي: <b>${(+nbVal||0)+(+nfVal||0)}</b> هدية${uPr?' • '+gfMoney(((+nbVal||0)+(+nfVal||0))*uPr):''}</span></div>
+  </div>`:'<div class="card"><span class="muted">عرض فقط — ليس لديك صلاحية تسجيل الهدايا</span></div>';
+  const sum=`<div class="card"><div class="row sp"><h3 style="margin:0">📊 ملخص الهدايا الجماعية — ${gfMName(M)}</h3><span class="row"><button class="btn sm" data-act="gfGrpPrt">🖨 طباعة</button><button class="btn sm" data-act="gfGrpXls">⬇ Excel</button></span></div>
+  <div class="fg" style="margin-top:10px">
+    <div class="card" style="background:var(--in);margin:0"><div class="muted">إجمالي الجماعية</div><b style="font-size:20px">${S.totN} هدية</b><div class="muted">${gfMoney(S.totV)}</div></div>
+    <div class="card" style="background:#2f559710;border-color:#2f559744;margin:0"><div style="color:#2f5597;font-weight:600">👦 بنين</div><b style="font-size:20px;color:#2f5597">${S.bN} هدية</b><div class="muted">${gfMoney(S.bV)} • ${S.pctB}%</div></div>
+    <div class="card" style="background:#c2185b10;border-color:#c2185b44;margin:0"><div style="color:#c2185b;font-weight:600">👧 بنات</div><b style="font-size:20px;color:#c2185b">${S.fN} هدية</b><div class="muted">${gfMoney(S.fV)} • ${S.pctF}%</div></div>
+  </div>${bar}${!restricted&&vis.length>1?grChips():''}</div>`;
+  const dayTbl=S.days.length?`<div class="card"><h3 style="margin-top:0">📅 ملخص حسب يوم الحضور</h3><div class="tw"><table><tr><th>اليوم</th><th>الهدية</th><th>👦 بنين</th><th>👧 بنات</th><th>الإجمالي</th><th>القيمة</th></tr>${S.days.map(x=>`<tr><td>${fd(x.d)}</td><td class="muted">${esc([...x.items].join('، '))}</td><td><b>${x.bN}</b></td><td><b>${x.fN}</b></td><td><b>${x.bN+x.fN}</b></td><td>${(x.bV+x.fV)?gfMoney(x.bV+x.fV):'—'}</td></tr>`).join('')}</table></div></div>`:'';
+  const tbl=`<div class="card"><h3 style="margin-top:0">📜 سجل الهدايا الجماعية — ${gfMName(M)}</h3>${rows.length?`<div class="tw"><table><tr><th>التاريخ</th><th>المرحلة</th><th>التصنيف</th><th>الهدية</th><th>العدد</th><th>سعر الوحدة</th><th>الإجمالي</th><th>التفاصيل</th><th></th></tr>${rows.map(x=>`<tr><td>${fd(x.d)}</td><td>${x.st?esc(x.st):'<span class="muted">الكل</span>'}</td><td><span class="badge" style="background:${x.sex==='M'?'#2f559722;color:#2f5597':'#c2185b22;color:#c2185b'}">${x.sex==='M'?'👦 بنين':'👧 بنات'}</span></td><td>${esc(x.g)}</td><td><b>${+x.n||1}</b></td><td>${(+x.pr||0)?gfMoney(x.pr):'—'}</td><td><b>${(+x.v||0)?gfMoney(x.v):'—'}</b></td><td class="muted">${esc(x.why||'')}${x.by?' • '+esc(x.by):''}</td><td>${can('cfg')?`<button class="btn sm dng" data-act="gfUndo" data-id="${x.id}">تراجع</button>`:''}</td></tr>`).join('')}</table></div>`:'<div class="empty">لا توجد هدايا جماعية مسجّلة في هذا الشهر</div>'}</div>`;
+  return form+sum+dayTbl+tbl;
+}
+function gfGrpSyncPreview(){
+  const nb=Math.max(0,Math.floor(+((($('#gfGrNB')||{}).value)||0)));
+  const nf=Math.max(0,Math.floor(+((($('#gfGrNF')||{}).value)||0)));
+  const sel=($('#gfGrG')||{}).value||'__man';
+  const it=sel!=='__man'?gfDb().stock[sel]:null;
+  const pr=it?(+it.pr||0):Math.max(0,+((($('#gfGrPr')||{}).value)||0));
+  const sb=$('#gfGrSubB'),sf=$('#gfGrSubF'),th=$('#gfGrTotHint');
+  if(sb)sb.textContent=pr?gfMoney(nb*pr):'—';
+  if(sf)sf.textContent=pr?gfMoney(nf*pr):'—';
+  if(th)th.innerHTML='الإجمالي: <b>'+(nb+nf)+'</b> هدية'+(pr?' • '+gfMoney((nb+nf)*pr):'');
 }
 
 /* بطاقة الصفحة الرئيسية */
@@ -2766,7 +2920,7 @@ function gfCard(){
 
 /* الأحداث */
 let GF_ADD=null;
-const GF_ACTS=new Set(['gfAddOpen','gfAddGo','gfLogClearOpen','gfLogClearGo','gfExpPrint','gfT','gfGo','gfGive','gfSheet','gfOccAdd','gfOccDel','gfStAdd','gfRestock','gfStDel','gfUndo','gfMan','gfBdOne','gfBdPrt','gfBdXls','gfYPrt','gfYXls','gfYV','gfYAll','gfYS','gfNPrt','gfNXls']);
+const GF_ACTS=new Set(['gfAddOpen','gfAddGo','gfLogClearOpen','gfLogClearGo','gfExpPrint','gfT','gfGo','gfGive','gfSheet','gfOccAdd','gfOccDel','gfStAdd','gfRestock','gfStDel','gfUndo','gfMan','gfBdOne','gfBdPrt','gfBdXls','gfYPrt','gfYXls','gfYV','gfYAll','gfYS','gfNPrt','gfNXls','gfGrpAdd','gfGrpFill','gfGrpPrt','gfGrpXls']);
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t||!GF_ACTS.has(t.dataset.act))return;
   if(secOn()&&!ME)return;const a=t.dataset.act,id=t.dataset.id,g=gfDb();
@@ -2828,18 +2982,18 @@ document.addEventListener('click',e=>{
   else if(a==='gfUndo'){
     const x=g.log[id];if(!x||!confirm(x.k==='in'?'التراجع عن هذا التوريد (خصم الكمية من المخزون)؟':'التراجع عن تسليم «'+x.g+'» إلى '+x.nm+'؟ (ترجع الهدية للمخزون)'))return;
     snapBefore('تراجع عن سجل هدية');if(x.k==='in')cashGiftUndo(x.id);else if(x.cf==='d')cashBdUndo(x.id);let it=g.stock[x.gid];
-    if(!it&&x.k!=='in')it=g.stock[x.gid]={id:x.gid,n:x.g,q:0,low:3,pr:+x.v||+x.pr||0};
-    if(it){it.q=x.k==='in'?Math.max(0,(+it.q||0)-(+x.n||0)):(+it.q||0)+1}
+    if(!it&&x.k!=='in')it=g.stock[x.gid]={id:x.gid,n:x.g,q:0,low:3,pr:x.k==='grp'?(+x.pr||0):(+x.v||+x.pr||0)};
+    if(it){it.q=x.k==='in'?Math.max(0,(+it.q||0)-(+x.n||0)):(+it.q||0)+gfQty(x)}
     delete g.log[id];save();render();toast('تم التراجع ✓')}
   else if(a==='gfBdOne'){const row=t.closest('[data-gfrow]'),sel=row&&row.querySelector('.gfG');if(!sel||!sel.value){toast('اختر الهدية من المخزون أولًا');return}gfGive('bd',t.dataset.y,[t.dataset.sid],sel.value,'عيد ميلاد '+t.dataset.y)}
   else if(a==='gfBdPrt'||a==='gfBdXls'){const S=gfSY(),R=gfBdRows(S),H=['م','الاسم','تاريخ الميلاد','موعد العيد','نوع الهدية','الاستلام','القيمة (ج)','الصندوق'];
     const rows=R.map((r,i)=>[i+1,r.s.name,fd(r.s.birth),fd(r.dt),r.l?r.l.g:'',r.l?'استلم '+fd(r.l.d):'لم يستلم',r.l?(+r.l.v||0):'',r.l?gfCashLbl(r.l,true):'']);
     if(a==='gfBdXls')dl('بيان_أعياد_الميلاد_'+gfSYName(S)+'.xlsx',xlsxBytes([{name:'أعياد الميلاد',rows:[H].concat(rows)}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     else{const th='border:1px solid #333;padding:6px';showPrt('بيان أعياد الميلاد',`<div style="direction:rtl"><h2 style="text-align:center;margin:0 0 4px">${esc(db.settings.cls)}</h2><h3 style="text-align:center;margin:0 0 12px">بيان أعياد الميلاد — العام ${gfSYName(S)} (من سبتمبر)</h3><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>${H.map(h=>`<th style="${th};background:#eee">${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td style="${th}">${esc(String(c))}</td>`).join('')}</tr>`).join('')}</table><p style="font-size:12px">التاريخ: ${fd(today())}</p></div>`)}}
-  else if(a==='gfYPrt'||a==='gfYXls'){const S=gfSY(),D=gfYData(S),H=['م','التاريخ','الاسم','النوع','الهدية','القيمة (ج)','السبب / التفاصيل','سلّمها','الصندوق'];
-    const rows=D.list.map((x,i)=>[i+1,fd(x.d),x.nm,GF_K[x.k]||x.k,x.g,+x.v||0,x.why||'',x.by||'',gfCashLbl(x,true)]);
-    if(a==='gfYXls')dl('هدايا_العام_'+gfSYName(S)+'.xlsx',xlsxBytes([{name:'الهدايا المسلَّمة',rows:[H].concat(rows)},{name:'ملخص',rows:[['النوع','العدد','القيمة (ج)']].concat(Object.keys(D.byK).map(k=>[GF_K[k]||k,D.byK[k].c,cashR(D.byK[k].v)])).concat([['الإجمالي',D.list.length,cashR(D.tot)],['مشتريات (توريد) العام',D.buys.length,cashR(D.buy)]])}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    else{const th='border:1px solid #333;padding:6px';showPrt('هدايا العام',`<div style="direction:rtl"><h2 style="text-align:center;margin:0 0 4px">${esc(db.settings.cls)}</h2><h3 style="text-align:center;margin:0 0 12px">بيان الهدايا المسلَّمة — العام ${gfSYName(S)} (من سبتمبر)</h3><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>${H.map(h=>`<th style="${th};background:#eee">${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td style="${th}">${esc(String(c))}</td>`).join('')}</tr>`).join('')}</table><p style="font-size:13px"><b>الإجمالي:</b> ${D.list.length} هدية بقيمة ${gfMoney(D.tot)} • مشتريات العام: ${gfMoney(D.buy)}</p><p style="font-size:12px">التاريخ: ${fd(today())}</p></div>`)}}
+  else if(a==='gfYPrt'||a==='gfYXls'){const S=gfSY(),D=gfYData(S),H=['م','التاريخ','الاسم / التصنيف','النوع','الهدية','العدد','القيمة (ج)','السبب / التفاصيل','سلّمها','الصندوق'];
+    const rows=D.list.map((x,i)=>[i+1,fd(x.d),x.k==='grp'?(GF_SEX[x.sex]||'جماعي')+(x.st?' — '+x.st:''):x.nm,GF_K[x.k]||x.k,x.g,gfQty(x),+x.v||0,x.why||'',x.by||'',gfCashLbl(x,true)]);
+    if(a==='gfYXls')dl('هدايا_العام_'+gfSYName(S)+'.xlsx',xlsxBytes([{name:'الهدايا المسلَّمة',rows:[H].concat(rows)},{name:'ملخص',rows:[['النوع','العدد','القيمة (ج)']].concat(Object.keys(D.byK).map(k=>[GF_K[k]||k,D.byK[k].c,cashR(D.byK[k].v)])).concat([['جماعية — بنين',D.grpB,''],['جماعية — بنات',D.grpF,''],['الإجمالي',D.cnt,cashR(D.tot)],['مشتريات (توريد) العام',D.buys.length,cashR(D.buy)]])}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    else{const th='border:1px solid #333;padding:6px';showPrt('هدايا العام',`<div style="direction:rtl"><h2 style="text-align:center;margin:0 0 4px">${esc(db.settings.cls)}</h2><h3 style="text-align:center;margin:0 0 12px">بيان الهدايا المسلَّمة — العام ${gfSYName(S)} (من سبتمبر)</h3><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>${H.map(h=>`<th style="${th};background:#eee">${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td style="${th}">${esc(String(c))}</td>`).join('')}</tr>`).join('')}</table><p style="font-size:13px"><b>الإجمالي:</b> ${D.cnt} هدية بقيمة ${gfMoney(D.tot)}${(D.grpB||D.grpF)?' (منها جماعية: '+D.grpB+' بنين • '+D.grpF+' بنات)':''} • مشتريات العام: ${gfMoney(D.buy)}</p><p style="font-size:12px">التاريخ: ${fd(today())}</p></div>`)}}
   else if(a==='gfYV'){state.gyv=t.dataset.v;render()}
   else if(a==='gfYAll'){state.gyAll=!state.gyAll;render()}
   else if(a==='gfYS'){state.gys=state.gys==='v'?'n':'v';render()}
@@ -2847,12 +3001,75 @@ document.addEventListener('click',e=>{
     if(a==='gfNXls')dl('هدايا_العام_بالأسماء_'+gfSYName(S)+'.xlsx',xlsxBytes([{name:'هدايا العام بالأسماء',rows:[X.H].concat(X.rows).concat([X.tot])}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     else{const th='border:1px solid #333;padding:6px';showPrt('هدايا العام بالأسماء',`<div style="direction:rtl"><h2 style="text-align:center;margin:0 0 4px">${esc(db.settings.cls)}</h2><h3 style="text-align:center;margin:0 0 12px">هدايا العام بالأسماء — ${gfSYName(S)} (من سبتمبر)${state.gr?' — '+esc(state.gr):''}</h3><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>${X.H.map(h=>`<th style="${th};background:#eee">${h}</th>`).join('')}</tr>${X.rows.map(r=>`<tr>${r.map(c=>`<td style="${th}">${esc(String(c))}</td>`).join('')}</tr>`).join('')}<tr style="font-weight:bold;background:#f3f3f3">${X.tot.map(c=>`<td style="${th}">${esc(String(c))}</td>`).join('')}</tr></table>${N.T.unp?`<p style="font-size:12px">* ${N.T.unp} هدية بدون سعر مسجَّل وتُحسب بقيمة صفر.</p>`:''}<p style="font-size:12px">التاريخ: ${fd(today())}</p></div>`)}}
   else if(a==='gfMan'&&box){const sid=$('#gfMs').value;gfGive('man','',[sid],box.querySelector('.gfG').value,($('#gfMw').value||'').trim())}
+  else if(a==='gfGrpFill'){
+    const m=+t.dataset.m||0,f=+t.dataset.f||0;
+    state.ggrnb=m;state.ggrnf=f;
+    const ib=$('#gfGrNB'),ifc=$('#gfGrNF');if(ib)ib.value=m;if(ifc)ifc.value=f;
+    gfGrpSyncPreview();toast('تمت تعبئة الأعداد: '+m+' بنين • '+f+' بنات ✓');
+  }
+  else if(a==='gfGrpAdd'){
+    const d=($('#gfGrD')||{}).value||today();
+    const stVal=($('#gfGrSt')||{}).value||'';
+    const gid=($('#gfGrG')||{}).value||'__man';
+    const isMan=gid==='__man';
+    const it=!isMan?g.stock[gid]:null;
+    if(!isMan&&!it){toast('اختر الهدية من المخزون أو «هدية يدوية»');return}
+    const gName=isMan?(($('#gfGrNm')||{}).value||'').trim():it.n;
+    if(!gName){toast('اكتب اسم الهدية');return}
+    const uPr=isMan?Math.max(0,+((($('#gfGrPr')||{}).value)||0)):(+it.pr||0);
+    const nb=Math.max(0,Math.floor(+((($('#gfGrNB')||{}).value)||0)));
+    const nf=Math.max(0,Math.floor(+((($('#gfGrNF')||{}).value)||0)));
+    const tot=nb+nf;
+    if(!(tot>0)){toast('أدخل عدد هدايا البنين أو البنات (أكبر من صفر)');return}
+    if(it&&(+it.q||0)<tot){toast('المخزون غير كافٍ: المتاح '+(+it.q||0)+' من «'+it.n+'» والمطلوب '+tot);return}
+    const note=(($('#gfGrW')||{}).value||'').trim();
+    const parts=[];if(nb>0)parts.push('بنين: '+nb);if(nf>0)parts.push('بنات: '+nf);
+    if(!confirm('تأكيد تسجيل هدايا جماعية «'+gName+'» ليوم '+fd(d)+' ('+parts.join(' • ')+') — الإجمالي: '+tot+(uPr?' • '+gfMoney(tot*uPr):'')+'؟'))return;
+    snapBefore('تسليم هدايا جماعية');
+    const recSex=(sex,n)=>{
+      const id=uid(),label=GF_SEX[sex];
+      const why=['يوم حضور '+fd(d),label,stVal,note].filter(Boolean).join(' • ');
+      g.log[id]={id,d,sid:'',nm:'جماعي — '+label,k:'grp',m:d.slice(0,7),sex,n,gid:it?it.id:'',g:gName,pr:uPr,v:cashR(n*uPr),st:stVal,why,by:ME?ME.name:''};
+    };
+    if(nb>0)recSex('M',nb);
+    if(nf>0)recSex('F',nf);
+    let gone=false;
+    if(it){it.q=(+it.q||0)-tot;if((+it.q||0)<=0){gfPrune();gone=true;logEv('نفدت الهدية وحُذفت من المخزون: '+it.n)}}
+    logEv('تسليم هدايا جماعية ('+parts.join(' • ')+'): '+gName);
+    state.ggrd=d;state.gm=d.slice(0,7);state.ggrnb=null;state.ggrnf=null;state.ggrw='';if(isMan){state.ggrnm='';state.ggrpr=''}
+    save();render();toast('تم تسجيل '+tot+' هدية جماعية ✓'+(gone?' — نفدت «'+gName+'» وحُذفت من المخزون':''));
+  }
+  else if(a==='gfGrpPrt'||a==='gfGrpXls'){
+    const M=gfMon(),rows=gfGrpMonthRows(M),S=gfGrpSummary(rows);
+    const H=['م','التاريخ','المرحلة','التصنيف','الهدية','العدد','سعر الوحدة (ج)','الإجمالي (ج)','التفاصيل','المسجِّل'];
+    const data=rows.map((x,i)=>[i+1,fd(x.d),x.st||'الكل',GF_SEX[x.sex]||'جماعي',x.g,+x.n||1,+x.pr||0,+x.v||0,x.why||'',x.by||'']);
+    if(a==='gfGrpXls'){
+      const sumRows=[['البند','العدد','القيمة (ج)'],['بنين',S.bN,S.bV],['بنات',S.fN,S.fV],['الإجمالي',S.totN,S.totV]];
+      const dayRows=[['اليوم','الهدية','بنين','بنات','الإجمالي','القيمة (ج)']].concat(S.days.map(x=>[fd(x.d),[...x.items].join('، '),x.bN,x.fN,x.bN+x.fN,cashR(x.bV+x.fV)]));
+      dl('هدايا_جماعية_'+M+'.xlsx',xlsxBytes([{name:'الهدايا الجماعية',rows:[H].concat(data)},{name:'ملخص بنين وبنات',rows:sumRows},{name:'حسب يوم الحضور',rows:dayRows}]),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }else{
+      const th='border:1px solid #333;padding:6px';
+      showPrt('الهدايا الجماعية — '+gfMName(M),`<div style="direction:rtl"><h2 style="text-align:center;margin:0 0 4px">${esc(db.settings.cls)}</h2><h3 style="text-align:center;margin:0 0 12px">تقرير الهدايا الجماعية (بنين وبنات) — ${gfMName(M)}</h3><p style="font-size:13px"><b>الإجمالي:</b> ${S.totN} هدية (${gfMoney(S.totV)}) • <b>بنين:</b> ${S.bN} (${gfMoney(S.bV)} — ${S.pctB}%) • <b>بنات:</b> ${S.fN} (${gfMoney(S.fV)} — ${S.pctF}%)</p><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>${H.map(h=>`<th style="${th};background:#eee">${h}</th>`).join('')}</tr>${data.map(r=>`<tr>${r.map(c=>`<td style="${th}">${esc(String(c))}</td>`).join('')}</tr>`).join('')}</table><p style="font-size:12px">التاريخ: ${fd(today())}</p></div>`);
+    }
+  }
 });
 document.addEventListener('input',e=>{if(e.target.id==='gfYQ'){state.gyq=e.target.value;const p=e.target.selectionStart;render();const n=$('#gfYQ');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(_){}}}});
 document.addEventListener('input',e=>{if(e.target.id==='gfAddQ'){const q=e.target.value.trim();document.querySelectorAll('#gfAddList [data-n]').forEach(r=>{r.style.display=(!q||r.dataset.n.includes(q))?'':'none'})}});
+document.addEventListener('input',e=>{
+  const id=e.target&&e.target.id;
+  if(id==='gfGrNB'){state.ggrnb=Math.max(0,Math.floor(+e.target.value||0));gfGrpSyncPreview()}
+  else if(id==='gfGrNF'){state.ggrnf=Math.max(0,Math.floor(+e.target.value||0));gfGrpSyncPreview()}
+  else if(id==='gfGrPr'){state.ggrpr=e.target.value;gfGrpSyncPreview()}
+  else if(id==='gfGrNm'){state.ggrnm=e.target.value}
+  else if(id==='gfGrW'){state.ggrw=e.target.value}
+});
 document.addEventListener('change',e=>{
   const t=e.target;if(!t||!t.matches)return;
-  if(t.id==='gfM'){if(t.value){if((state.gt||'m')==='m')state.gmm=t.value;else state.gm=t.value;render()}}
+  if(t.id==='gfGrD'){if(t.value){state.ggrd=t.value;state.ggrnb=null;state.ggrnf=null;render()}}
+  else if(t.id==='gfGrDS'){if(t.value){state.ggrd=t.value;state.ggrnb=null;state.ggrnf=null;render()}}
+  else if(t.id==='gfGrSt'){state.ggrs=t.value;state.ggrnb=null;state.ggrnf=null;render()}
+  else if(t.id==='gfGrG'){state.ggrg=t.value;render()}
+  else if(t.id==='gfM'){if(t.value){if((state.gt||'m')==='m')state.gmm=t.value;else state.gm=t.value;render()}}
   else if(t.id==='gfPD'){if(t.value){state.gd=t.value;render()}}
   else if(t.id==='gfLK'){state.glk=t.value;render()}
   else if(t.id==='gfSY'){state.gby=+t.value;render()}
@@ -3641,7 +3858,7 @@ Object.assign(ACT_PERM,{
   asgForm:'stageCfg',asgGo:'stageCfg',asgFill:'stageCfg',asgF:'stageCfg',asgPrint:'stageCfg',asgRemind:'stageCfg',asgCopyRem:'stageCfg',
   planAutoForm:'stageCfg',planAutoGo:'stageCfg',rmOpen:'stageCfg',rmWa:'stageCfg',rmMark:'stageCfg',rmNext:'stageCfg',rmCopy:'stageCfg',
   fuProxy:'stageCfg',fuProxySave:'stageCfg',srvMode:'stageCfg',srvPrint:'stageCfg',
-  gfAttOne:'stageCfg',gfAttAll:'stageCfg',gfAttAllGo:'stageCfg',gfAttMark:'stageCfg',gfGoAttM:'gift',
+  gfAttOne:'stageCfg',gfAttAll:'stageCfg',gfAttAllGo:'stageCfg',gfAttMark:'stageCfg',gfGoAttM:'gift',gfGrpAdd:'gift',gfGrpFill:'gift',gfGrpPrt:'gift',gfGrpXls:'gift',
   grcReset:'cfg',svT:'svView',svSetAtt:'svEval',svAllP:'svEval',svProf:'svView',svXls:'svEval',svPrt:'svEval',
   alXls:'cfg',nyBgClear:'cfg'
 });
@@ -4313,7 +4530,7 @@ gfViewL=function(){
   const g=gfDb(),f=state.glk||'',list=Object.values(g.log).filter(x=>!f||x.k===f).sort((a,b)=>String(b.d).localeCompare(String(a.d))||String(b.id).localeCompare(String(a.id))).slice(0,300);
   const st=gfStock().filter(x=>(+x.q||0)>0);
   const manCard=!gfCanGive('att')?'<span class="muted">لأمناء المراحل والأمين العام</span>':st.length?'<div data-gfbox><div class="fg"><div><label>المخدوم</label><select id="gfMs">'+sorted().map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div><label>الهدية</label><select class="gfG">'+st.map(x=>'<option value="'+x.id+'">'+esc(x.n)+' (متاح '+x.q+')</option>').join('')+'</select></div><div><label>النوع</label><select id="gfMk"><option value="man">يدوي (عام)</option><option value="att">مواظبة شهر</option><option value="pts">نقاط شهر</option></select></div><div id="gfMmW" style="display:none"><label>عن شهر</label><input type="month" id="gfMm" value="'+gfMonM()+'"></div><div><label>السبب / ملاحظة</label><input id="gfMw" placeholder="اختياري"></div></div><div style="margin-top:8px"><button class="btn pri" data-act="gfMan">🎁 تسجيل</button></div></div>':'<span class="muted">أضف هدايا للمخزون أولًا</span>';
-  const tbl=list.length?'<div class="tw"><table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th></th></tr>'+list.map(x=>'<tr><td>'+fd(x.d)+'</td><td><span class="badge">'+(GF_K[x.k]||x.k)+(x.m&&x.k==='att'?' • '+gfMName(x.m):'')+'</span></td><td>'+(x.k==='in'?'—':esc(x.nm))+'</td><td>'+esc(x.g)+(x.k==='in'?' (+'+(+x.n||0)+')':'')+'</td><td>'+(x.k==='in'?((+x.pr||0)?gfMoney((+x.n||0)*(+x.pr||0)):'—'):((+x.v||0)?gfMoney(x.v):'—'))+'</td><td class="muted">'+esc(x.why||'')+(x.by?' • '+esc(x.by):'')+'</td><td><button class="btn sm dng" data-act="gfUndo" data-id="'+x.id+'">تراجع</button></td></tr>').join('')+'</table></div>':'<div class="empty">لا توجد سجلات</div>';
+  const tbl=list.length?'<div class="tw"><table><tr><th>التاريخ</th><th>النوع</th><th>الاسم</th><th>الهدية</th><th>القيمة</th><th>التفاصيل</th><th></th></tr>'+list.map(x=>'<tr><td>'+fd(x.d)+'</td><td><span class="badge">'+(GF_K[x.k]||x.k)+(x.m&&x.k==='att'?' • '+gfMName(x.m):'')+'</span></td><td>'+(x.k==='in'?'—':x.k==='grp'?'<span class="badge" style="background:'+(x.sex==='M'?'#2f559722;color:#2f5597':'#c2185b22;color:#c2185b')+'">'+(GF_SEX[x.sex]||'جماعي')+'</span>'+(x.st?' '+esc(x.st):''):esc(x.nm))+'</td><td>'+esc(x.g)+(x.k==='in'?' (+'+(+x.n||0)+')':x.k==='grp'?' (×'+(+x.n||1)+')':'')+'</td><td>'+(x.k==='in'?((+x.pr||0)?gfMoney((+x.n||0)*(+x.pr||0)):'—'):((+x.v||0)?gfMoney(x.v):'—'))+'</td><td class="muted">'+esc(x.why||'')+(x.by?' • '+esc(x.by):'')+'</td><td><button class="btn sm dng" data-act="gfUndo" data-id="'+x.id+'">تراجع</button></td></tr>').join('')+'</table></div>':'<div class="empty">لا توجد سجلات</div>';
   return '<div class="card"><h3 style="margin-top:0">تسجيل هدية يدوية</h3>'+manCard+'</div><div class="card"><div class="row sp"><h3 style="margin:0">سجل الهدايا</h3>'+(can('cfg')?'<button class="btn sm dng" data-act="gfLogClearOpen">🗑 مسح السجل</button>':'')+'<select id="gfLK"><option value="">كل الأنواع</option>'+Object.keys(GF_K).map(k=>'<option value="'+k+'" '+(f===k?'selected':'')+'>'+GF_K[k]+'</option>').join('')+'</select></div>'+tbl+'</div>';
 };
 
@@ -4347,7 +4564,7 @@ document.addEventListener('click',e=>{
   else if(a==='gfAttAllGo'){const M=t.dataset.m,pend=gfEligAtt(M).filter(r=>!gfDone2('att',M,r.s.id)).map(r=>r.s.id),sel=$('#gfQSel');if(sel&&sel.value&&gfGive('att',M,pend,sel.value,'مواظبة '+gfMName(M)))closeM()}
   else if(a==='gfAttMark'){const M=t.dataset.m,cks=box?[...box.querySelectorAll('.gfSel:checked')].map(x=>x.value):[],pend=gfEligAtt(M).filter(r=>!gfDone2('att',M,r.s.id)).map(r=>r.s.id);if(gfMarkDelivered(M,cks.length?cks:pend))closeM()}
   else if(a==='gfMan'&&box){const sid=$('#gfMs').value,k=$('#gfMk')?$('#gfMk').value:'man',m=(k==='att'||k==='pts')&&$('#gfMm')?$('#gfMm').value:'';const why=($('#gfMw').value||'').trim()||(k==='att'&&m?'مواظبة '+gfMName(m):k==='pts'&&m?'نقاط '+gfMName(m):'');if((k==='att'||k==='pts')&&!m)return toast('اختر الشهر');gfGive(k,m,[sid],box.querySelector('.gfG').value,why)}
-  else if(a==='gfUndo'){const id=t.dataset.id,x=g.log[id];if(!x||!confirm('تراجع عن هذا السجل؟'))return;snapBefore('تراجع عن سجل هدية');if(x.k==='in')cashGiftUndo(x.id);else if(x.cf==='d')cashBdUndo(x.id);if(x.gid){let it=g.stock[x.gid];if(!it&&x.k!=='in')it=g.stock[x.gid]={id:x.gid,n:x.g,q:0,low:3,pr:+x.v||+x.pr||0};if(it)it.q=x.k==='in'?Math.max(0,(+it.q||0)-(+x.n||0)):(+it.q||0)+1}delete g.log[id];save();render();toast('تم التراجع ✓')}
+  else if(a==='gfUndo'){const id=t.dataset.id,x=g.log[id];if(!x||!confirm(x.k==='grp'?'تراجع عن تسليم '+gfQty(x)+' هدية جماعية ('+(GF_SEX[x.sex]||'')+') من «'+x.g+'»؟':'تراجع عن هذا السجل؟'))return;snapBefore('تراجع عن سجل هدية');if(x.k==='in')cashGiftUndo(x.id);else if(x.cf==='d')cashBdUndo(x.id);if(x.gid){let it=g.stock[x.gid];if(!it&&x.k!=='in')it=g.stock[x.gid]={id:x.gid,n:x.g,q:0,low:3,pr:x.k==='grp'?(+x.pr||0):(+x.v||+x.pr||0)};if(it)it.q=x.k==='in'?Math.max(0,(+it.q||0)-(+x.n||0)):(+it.q||0)+gfQty(x)}delete g.log[id];save();render();toast('تم التراجع ✓')}
 });
 
 const _origBdCard=bdCard;
