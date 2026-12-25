@@ -664,7 +664,17 @@ const GR_DEF=GR.slice();
 const appTitle=()=>(db.settings.appName||'').trim()||'نظام متابعة '+db.settings.cls;
 function applyGrades(st){const g=Array.isArray(st&&st.grades)&&st.grades.length?st.grades:GR_DEF;GR.length=0;g.forEach(x=>GR.push(x))}
 function normGr(s){return String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ث/g,'ت').replace(/\s+/g,' ').trim()}
-function stageOf(g){const s=String(g||'').trim();if(!s)return '';const u=s.replace(/[\s\-_/\\]*[0-9٠-٩۰-۹]+\s*$/,'').trim();return u||s}
+function stageOf(g){
+  const s=String(g||'').trim();if(!s)return '';
+  const u=s.replace(/[\s\-_/\\]*[0-9٠-٩۰-۹]+\s*$/,'').trim()||s;
+  const ng=normGr(u);
+  if(/(تانو|اعداد|جامع|شباب|متزوج|خرج)/.test(ng))return u;
+  if(ng.includes('حضان'))return 'حضانة';
+  if(ng.includes('اول')||ng.includes('تان')||/^[12١٢][\s\-_/]*(ابتدائ|ابتدا)/.test(ng))return 'أولى وتانية';
+  if(ng.includes('تالت')||ng.includes('رابع')||/^[34٣٤][\s\-_/]*(ابتدائ|ابتدا)/.test(ng))return 'تالتة ورابعة';
+  if(ng.includes('خامس')||ng.includes('سادس')||/^[56٥٦][\s\-_/]*(ابتدائ|ابتدا)/.test(ng))return 'خامسة وسادسة';
+  return u;
+}
 function stages(list){const src=list||GR,seen=new Set(),out=[];src.forEach(g=>{const st=stageOf(g),k=normGr(st);if(st&&!seen.has(k)){seen.add(k);out.push(st)}});return out}
 function stageEq(a,b){if(!a||!b)return false;return normGr(stageOf(a))===normGr(stageOf(b))}
 function stageMembers(st,list){const k=normGr(stageOf(st));if(!k)return [];return (list||GR).filter(g=>normGr(stageOf(g))===k)}
@@ -893,7 +903,7 @@ function vMsg(){
 function vSetAdmin(){
   return `<div class="card"><h2>الإعدادات</h2><div class="f"><label>اسم الفصل / الاجتماع</label><input id="sCls" value="${esc(db.settings.cls)}"></div>
   <div class="f"><label>اسم النظام (يظهر في العنوان وشاشة الدخول، واتركه فارغًا للاسم التلقائي)</label><input id="sApp" value="${esc(db.settings.appName||'')}" placeholder="${esc('نظام متابعة '+db.settings.cls)}"></div>
-  <div class="f"><label>المراحل والفصول (كل فصل في سطر لإدخال المخدومين والترحيل، مثل حضانة 1 / حضانة 2 — وتُعرض موحَّدة كمرحلة واحدة في باقي الصفحات)</label><textarea id="sGr" rows="4">${esc(GR.join('\n'))}</textarea></div>
+  <div class="f"><label>الفصول والصفوف (كل فصل في سطر لإدخال المخدومين والترحيل السنوي — وتظهر مجمَّعة تلقائيًا كـ 4 مراحل في باقي الصفحات: حضانة، أولى وتانية، تالتة ورابعة، خامسة وسادسة)</label><textarea id="sGr" rows="4">${esc(GR.join('\n'))}</textarea></div>
   <div class="f"><label>نص رسالة الافتقاد (استخدم {الاسم} لإدراج الاسم الأول)</label><textarea id="sMsg">${esc(db.settings.msg)}</textarea></div>
   <div class="f"><label>نص رسالة التهنئة بعيد الميلاد (استخدم {الاسم})</label><textarea id="sBm">${esc(db.settings.bmsg||DEF_BMSG)}</textarea></div>
   <div class="f"><label>التذكير بعيد الميلاد قبلها بـ (يوم)</label><input type="number" id="sBd" min="1" max="60" value="${bdWin()}" style="width:110px"></div>
@@ -920,7 +930,7 @@ function studentForm(s){
   <div><label>تليفون ولي الأمر</label><input id="fPP" inputmode="tel" value="${esc(s.parentPhone)}"></div>
   <div><label>تاريخ الميلاد</label><input type="date" id="fB" value="${esc(s.birth)}"></div>
   <div><label>الجنس</label><select id="fS"><option value="">—</option><option value="M" ${s.sex==='M'?'selected':''}>ذكر</option><option value="F" ${s.sex==='F'?'selected':''}>أنثى</option></select></div>
-  <div><label>المرحلة</label><select id="fG"><option value="">—</option>${GR.map(g=>`<option ${s.grade===g?'selected':''}>${g}</option>`).join('')}</select></div></div>
+  <div><label>الفصل / الصف</label><select id="fG"><option value="">—</option>${GR.map(g=>`<option ${s.grade===g?'selected':''}>${g}</option>`).join('')}</select></div></div>
   <div class="f" style="margin-top:10px"><label>العنوان</label><input id="fA" style="width:100%" value="${esc(s.address)}"></div>
   <div class="f"><label>ملاحظات مهمة</label><textarea id="fT">${esc(s.notes)}</textarea></div>
   <div id="dupw"></div>
@@ -1939,7 +1949,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='1.1.0',APP_DATE='2026-12-25';
+const APP_VER='1.2.0',APP_DATE='2026-12-25';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -3680,12 +3690,13 @@ vFuX=function(){
 /* المراحل والألوان */
 const GR_PAL=[['#ea580c','#fb923c'],['#f59e0b','#fbbf24'],['#2563eb','#60a5fa'],['#7c3aed','#a78bfa'],['#0d9488','#2dd4bf'],['#16a34a','#4ade80'],['#4f46e5','#818cf8'],['#be185d','#f472b6']];
 function grIdx(g){
-  const st=stageOf(g),ng=normGr(st),stL=stages(GR);
-  let i=stL.findIndex(x=>normGr(x)===ng);if(i>=0)return i;
+  const st=stageOf(g),ng=normGr(st);
   if(ng.includes('حضان'))return 0;
-  if(ng.includes('اول'))return 1;if(ng.includes('تان'))return 2;if(ng.includes('تالت'))return 3;
-  if(ng.includes('رابع'))return 4;if(ng.includes('خامس'))return 5;if(ng.includes('سادس'))return 6;
-  return -1;
+  if(ng.includes('اول')||ng.includes('تان'))return 2;
+  if(ng.includes('تالت')||ng.includes('رابع'))return 4;
+  if(ng.includes('خامس')||ng.includes('سادس'))return 3;
+  const stL=stages(GR);
+  return stL.findIndex(x=>normGr(x)===ng);
 }
 function gcOf(g,forText){
   if(!g)return '#6b7385';
@@ -4565,10 +4576,11 @@ document.addEventListener('click',e=>{
   }
   function cashEntryGr(x){return (x&&x.gr)?(stageOf(x.gr)||CASH_GEN):CASH_GEN}
   function cashAllOf(g){
-    const target=g||curCashGr();
-    if(!target)return [];
+    const raw=g||curCashGr();
+    if(!raw)return [];
+    const target=raw===CASH_GEN?CASH_GEN:stageOf(raw);
     return rawCashRows()
-      .filter(x=>cashEntryGr(x)===target)
+      .filter(x=>target===CASH_GEN?cashEntryGr(x)===CASH_GEN:stageEq(cashEntryGr(x),target))
       .sort((a,b)=>String(a.d).localeCompare(String(b.d))||(+a.t||0)-(+b.t||0)||String(a.id).localeCompare(String(b.id)));
   }
 
