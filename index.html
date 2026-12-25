@@ -4,15 +4,15 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>خدمة مدارس الأحد</title>
+<title>خدمة مدارس الأحد - جمعية مارمينا والبابا كيرلس</title>
 <meta name="theme-color" content="#1f3864">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="مدارس الأحد">
+<meta name="apple-mobile-web-app-title" content="خدمة مدارس الأحد - مارمينا">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest?v=1.3.1">
 <script src="qrcode.js" defer></script>
 <script src="jsQR.js" defer></script>
 <style>.idc{position:relative}</style>
@@ -661,7 +661,7 @@ function dupReview(){
 /* ---------- grade + birthday ---------- */
 const GR=['حضانة 1','حضانة 2','أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي'];
 const GR_DEF=GR.slice();
-const appTitle=()=>(db.settings.appName||'').trim()||'نظام متابعة '+db.settings.cls;
+const appTitle=()=>(db.settings.appName||'').trim()||'خدمة مدارس الأحد - جمعية مارمينا والبابا كيرلس';
 function applyGrades(st){const g=Array.isArray(st&&st.grades)&&st.grades.length?st.grades:GR_DEF;GR.length=0;g.forEach(x=>GR.push(x))}
 function normGr(s){return String(s||'').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ث/g,'ت').replace(/\s+/g,' ').trim()}
 function stageOf(g){
@@ -902,7 +902,7 @@ function vMsg(){
 
 function vSetAdmin(){
   return `<div class="card"><h2>الإعدادات</h2><div class="f"><label>اسم الفصل / الاجتماع</label><input id="sCls" value="${esc(db.settings.cls)}"></div>
-  <div class="f"><label>اسم النظام (يظهر في العنوان وشاشة الدخول، واتركه فارغًا للاسم التلقائي)</label><input id="sApp" value="${esc(db.settings.appName||'')}" placeholder="${esc('نظام متابعة '+db.settings.cls)}"></div>
+  <div class="f"><label>اسم النظام (يظهر في العنوان وشاشة الدخول، واتركه فارغًا للاسم التلقائي)</label><input id="sApp" value="${esc(db.settings.appName||'')}" placeholder="خدمة مدارس الأحد - جمعية مارمينا والبابا كيرلس"></div>
   <div class="f"><label>الفصول والصفوف (كل فصل في سطر لإدخال المخدومين والترحيل السنوي — وتظهر مجمَّعة تلقائيًا كـ 4 مراحل في باقي الصفحات: حضانة، أولى وتانية، تالتة ورابعة، خامسة وسادسة)</label><textarea id="sGr" rows="4">${esc(GR.join('\n'))}</textarea></div>
   <div class="f"><label>نص رسالة الافتقاد (استخدم {الاسم} لإدراج الاسم الأول)</label><textarea id="sMsg">${esc(db.settings.msg)}</textarea></div>
   <div class="f"><label>نص رسالة التهنئة بعيد الميلاد (استخدم {الاسم})</label><textarea id="sBm">${esc(db.settings.bmsg||DEF_BMSG)}</textarea></div>
@@ -1973,7 +1973,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='1.3.0',APP_DATE='2026-12-25';
+const APP_VER='1.3.1',APP_DATE='2026-12-25';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
