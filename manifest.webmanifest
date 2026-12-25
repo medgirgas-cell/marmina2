@@ -1,15 +1,14 @@
 {
-  "name": "نظام متابعة شباب ثانوي",
-  "short_name": "شباب ثانوي",
-  "description": "الحضور والافتقاد والتقييم الأسبوعي",
+  "name": "خدمة مدارس الأحد - جمعية مارمينا والبابا كيرلس",
+  "short_name": "مدارس الأحد",
+  "description": "نظام متابعة خدمة مدارس الأحد لجمعية مارمينا والبابا كيرلس",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#1f3864",
   "theme_color": "#1f3864",
+  "background_color": "#f1f4f9",
   "icons": [
     {
       "src": "icon-192.png",
@@ -18,16 +17,10 @@
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
-      "sizes": "512x512",
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
