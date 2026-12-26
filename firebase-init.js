@@ -3,13 +3,13 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-aut
 import { getDatabase } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyACjKVBsGuRKojZoRYFU8-7jS3xumKKjQI",
-  authDomain: "marmina-71e64.firebaseapp.com",
-  databaseURL: "https://marmina-71e64-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "marmina-71e64",
-  storageBucket: "marmina-71e64.firebasestorage.app",
-  messagingSenderId: "318744937784",
-  appId: "1:318744937784:web:e2af77f521c5ecef3eadcd"
+  apiKey: "AIzaSyBKIQtGnmE7yNXm4JIA4Z2YdDJA4K_-jSw",
+  authDomain: "marmina2-68d3c.firebaseapp.com",
+  databaseURL: "https://marmina2-68d3c-default-rtdb.firebaseio.com",
+  projectId: "marmina2-68d3c",
+  storageBucket: "marmina2-68d3c.firebasestorage.app",
+  messagingSenderId: "188973188312",
+  appId: "1:188973188312:web:db892e5661ffb37e46c3ad"
 };
 
 export const app = initializeApp(firebaseConfig);
