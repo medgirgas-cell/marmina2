@@ -279,7 +279,7 @@ body.locked header,body.locked nav,body.locked main{display:none}
 @media print{.tk-stbar,.noprint,.tk-add-chk{display:none!important}}
 </style>
 
-<script src="/_aistudio-iframe.js?v=b4dec409"></script><script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+</head>
 <body>
 <header>
   <div style="flex:1"><h1 id="ttl">خدمة مدارس الأحد</h1><div class="sub">الحضور • الافتقاد • التقييم الأسبوعي</div></div>
@@ -359,7 +359,7 @@ function syncAuto(){
   if(db.fu.length!==n||ch)save();
 }
 const fuCount=id=>db.fu.filter(f=>f.sid===id&&!f.open).length;
-function saveLocal(){try{audit()}catch(e){console.warn(e)}try{localStorage.setItem(KEY,JSON.stringify(db));bc&&bc.postMessage('upd')}catch(e){toast('تعذر الحفظ على هذا المتصفح')}}
+function saveLocal(){try{audit()}catch(e){console.warn(e)}try{localStorage.setItem(KEY,JSON.stringify(db));bc&&bc.postMessage('upd');return true}catch(e){toast('تعذر الحفظ على هذا المتصفح');return false}}
 function save(){saveLocal();schedSync()}
 if(bc)bc.onmessage=()=>{db=load();applyTheme();render()};
 
@@ -491,7 +491,9 @@ function unflat(m){
 function merge3(b,l,r){
   const out={};new Set([...Object.keys(b),...Object.keys(l),...Object.keys(r)]).forEach(k=>{
     const bv=b[k],lv=l[k],rv=r[k];let v;
-    if(lv===rv)v=lv;else if(lv===bv)v=rv;else if(rv===bv)v=lv;else v=lv;   // both changed: this device wins
+    if(lv===rv)v=lv;else if(lv===bv)v=rv;else if(rv===bv)v=lv;else if(k.startsWith('a:')&&(lv==='P'||rv==='P'))v='P';
+    else if(k.startsWith('x:')&&bv===undefined&&rv!==undefined)v=rv;
+    else v=lv;   // both changed: this device wins
     if(v!==undefined)out[k]=v});
   return out;
 }
@@ -572,7 +574,7 @@ async function syncFpFill(){
   try{el.textContent=await fpHex(SYNC.room,SYNC.pass)}catch(e){el.textContent='—'}
 }
 function syncCodeOf(){return 'YT1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:SYNC.url,r:SYNC.room,p:SYNC.pass}))))}
-const SYNC_RULES='{"rules":{".read":false,".write":false,"youth":{"$room":{".read":true,".write":true}}}}';
+const SYNC_RULES="{\"rules\":{\"admins\":{\"$uid\":{\".read\":\"auth!=null&&auth.uid===$uid\"}},\"members\":{\".read\":\"auth!=null&&root.child('admins/'+auth.uid).val()===true\",\"$uid\":{\".read\":\"auth!=null&&auth.uid===$uid\",\".write\":\"auth!=null&&root.child('admins/'+auth.uid).val()===true\"}},\"memberInfo\":{\".read\":\"auth!=null&&root.child('admins/'+auth.uid).val()===true\",\".write\":\"auth!=null&&root.child('admins/'+auth.uid).val()===true\"},\"pending\":{\".read\":\"auth!=null&&root.child('admins/'+auth.uid).val()===true\",\"$uid\":{\".read\":\"auth!=null&&auth.uid===$uid\",\".write\":\"auth!=null&&(auth.uid===$uid||root.child('admins/'+auth.uid).val()===true)\",\".validate\":\"newData.hasChildren(['email','t'])&&newData.child('email').val()===auth.token.email\"}},\"profiles\":{\"$uid\":{\".read\":\"auth!=null&&auth.uid===$uid\",\".write\":\"auth!=null&&auth.uid===$uid\"}},\"youth\":{\"$room\":{\".read\":\"auth!=null&&(root.child('admins/'+auth.uid).val()===true||root.child('members/'+auth.uid).val()===true)\",\".write\":\"auth!=null&&root.child('admins/'+auth.uid).val()===true\",\"k\":{\"$id\":{\".write\":\"auth!=null&&root.child('members/'+auth.uid).val()===true\"}},\"heads\":{\"$d\":{\".write\":\"auth!=null&&root.child('members/'+auth.uid).val()===true\"}},\"dev\":{\"$d\":{\".write\":\"auth!=null&&root.child('members/'+auth.uid).val()===true\"}},\"log\":{\"$day\":{\"$e\":{\".write\":\"auth!=null&&root.child('members/'+auth.uid).val()===true&&!data.exists()\"}}},\"snap\":{\"$s\":{\".write\":\"auth!=null&&root.child('members/'+auth.uid).val()===true&&!data.exists()\"}},\"snapi\":{\"$s\":{\".write\":\"auth!=null&&root.child('members/'+auth.uid).val()===true&&!data.exists()\"}}}}}}";
 function syncCard(){
   const on=SYNC&&SYNC.on;
   if(on)setTimeout(syncFpFill,30);
@@ -1114,7 +1116,8 @@ function sample(){
 
 /* ---------- صور المخدومين ---------- */
 let FPH='';
-const av=(s,z=38)=>s.photo?`<img class="av" src="${s.photo}" style="width:${z}px;height:${z}px" alt="">`:`<span class="av" style="width:${z}px;height:${z}px;font-size:${Math.round(z*.45)}px">${esc(((s.name||'').trim()[0])||'👤')}</span>`;
+const pic_=p=>/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(p||'')?p:'';
+const av=(s,z=38)=>pic_(s.photo)?`<img class="av" src="${pic_(s.photo)}" style="width:${z}px;height:${z}px" alt="">`:`<span class="av" style="width:${z}px;height:${z}px;font-size:${Math.round(z*.45)}px">${esc(((s.name||'').trim()[0])||'👤')}</span>`;
 function phPrev(){const e=$('#fPrev');if(e)e.innerHTML=av({name:($('#fN')||{}).value,photo:FPH},72)}
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.dataset||!t.dataset.ph)return;
@@ -1539,6 +1542,7 @@ async function restoreFile(text){
       try{d=await decBackup(d,pw)}catch(e){toast('⚠ كلمة السر غير صحيحة أو الملف تالف');return}
     }
     if(!d||!d.students)throw 0;
+    if([...d.students,...(d.users||[]),...(d.fu||[])].some(x=>/[<>"'&]/.test(String(x.id)))){toast('⚠ الملف يحتوي بيانات غير آمنة');return}
     if(!confirm('سيتم استبدال كل البيانات الحالية.'+(SYNC&&SYNC.on?' (والمزامنة مفعّلة فسيصل ذلك لباقي الأجهزة)':'')+' متابعة؟'))return;
     d.users=secOn()?db.users:(Array.isArray(d.users)?d.users:[]);
     snapBefore('استرجاع نسخة احتياطية');logEv('استرجاع نسخة احتياطية');
@@ -1593,7 +1597,7 @@ const initial=s=>esc(((s.name||'').trim()[0])||'؟');
 /* بطاقات المخدومين */
 function idCard(s){
   const ph=CARDS&&CARDS.ph&&can('contact')&&s.phone?`<div class="idm">📞 ${esc(s.phone)}</div>`:'';
-  const pic=s.photo?`<img src="${s.photo}" alt="">`:`<span>${initial(s)}</span>`;
+  const pic=s.photo?`<img src="${pic_(s.photo)}" alt="">`:`<span>${initial(s)}</span>`;
   const no=String(db.students.indexOf(s)+1).padStart(3,'0');
   return `<div class="idc"><div class="idh">${esc(db.settings.cls)}</div><div class="idb"><div class="idp">${pic}</div><div class="idt"><div class="idn">${esc(s.name)}</div>${s.grade?`<div class="idg">${esc(stageOf(s.grade))}</div>`:''}${ph}</div></div>${qrImg(s.id)}<div class="idf"><span>بطاقة عضوية</span><span>رقم ${no}</span></div></div>`;
 }
@@ -1631,7 +1635,7 @@ function monthRows(M){
 }
 const pcol=p=>p==null?'#666':p>=75?'#1e8e4e':p>=50?'#b7791f':'#c0392b';
 function mrPic(s,z){
-  return s.photo?`<img src="${s.photo}" style="width:${z}px;height:${z}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:6px">`
+  return s.photo?`<img src="${pic_(s.photo)}" style="width:${z}px;height:${z}px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:6px">`
   :`<span style="display:inline-flex;width:${z}px;height:${z}px;border-radius:50%;background:#e8eef9;color:#1f3864;align-items:center;justify-content:center;font-weight:700;vertical-align:middle;margin-left:6px;font-size:${Math.round(z*.5)}px">${initial(s)}</span>`;
 }
 function mrOpen(M){
@@ -3494,7 +3498,7 @@ function certGo(){
   const o={y:$('#cY').value.trim(),t:$('#cT').value.trim()||'شهادة تقدير',b:$('#cB').value,s1:$('#cS1').value.trim(),s2:$('#cS2').value.trim(),ph:$('#cP').checked};
   const pages=ids.map(stu).filter(Boolean).map(s=>{
     const p=stats(s.id).pct,txt=o.b.replace(/\{الاسم\}/g,'<b>'+esc(s.name)+'</b>').replace(/\{النسبة\}/g,p+'%').replace(/\{العام\}/g,esc(o.y)).replace(/\{الكنيسة\}/g,esc(db.settings.cls));
-    return `<div class="cert"><div class="ci"><div class="cc">✝</div><div class="ct">${esc(o.t)}</div><div class="cs">${esc(db.settings.cls)} — العام ${esc(o.y)}</div>${o.ph?`<div class="cp">${s.photo?`<img src="${s.photo}" alt="">`:`<span>${initial(s)}</span>`}</div>`:''}<div class="cn">${esc(s.name)}</div><div class="cb">${txt}</div><div class="cf"><div>${fd(today())}<br><span style="font-size:12px">${esc(copticStr(new Date()))}</span></div><div>${esc(o.s1)}<br>..............................</div><div>${esc(o.s2)}<br>..............................</div></div></div></div>`}).join('');
+    return `<div class="cert"><div class="ci"><div class="cc">✝</div><div class="ct">${esc(o.t)}</div><div class="cs">${esc(db.settings.cls)} — العام ${esc(o.y)}</div>${o.ph?`<div class="cp">${s.photo?`<img src="${pic_(s.photo)}" alt="">`:`<span>${initial(s)}</span>`}</div>`:''}<div class="cn">${esc(s.name)}</div><div class="cb">${txt}</div><div class="cf"><div>${fd(today())}<br><span style="font-size:12px">${esc(copticStr(new Date()))}</span></div><div>${esc(o.s1)}<br>..............................</div><div>${esc(o.s2)}<br>..............................</div></div></div></div>`}).join('');
   closeM();showPrt('شهادات التقدير ('+ids.length+')',pages);
   const sh=$('#prt .sheet');if(sh)sh.classList.add('land');
   let g=$('#pgl');if(!g){g=document.createElement('style');g.id='pgl';document.head.appendChild(g)}g.textContent='@media print{@page{size:A4 landscape;margin:0}}';
@@ -4222,7 +4226,7 @@ unflat=function(m){
   return o;
 };
 applyFlat=function(mf){
-  const o=unflat(mf);db.students=o.students;db.att=o.att;db.ev=o.ev;db.fu=o.fu;db.users=o.users;db.asg=o.asg;db.nodup=o.nodup;db.plan=o.plan;db.plang=o.plang;db.svev=o.svev;db.bg=o.bg;db.gf=o.gf;db.cash=o.cash;db.au=o.au;db.alum=o.alum;db.sv=o.sv;Object.assign(db.settings,o.set);applyGrades(db.settings);dedupeFu();PREV=flat(db);saveLocal();
+  const o=unflat(mf);db.students=o.students;db.att=o.att;db.ev=o.ev;db.fu=o.fu;db.users=o.users;db.asg=o.asg;db.nodup=o.nodup;db.plan=o.plan;db.plang=o.plang;db.svev=o.svev;db.bg=o.bg;db.gf=o.gf;db.cash=o.cash;db.au=o.au;db.alum=o.alum;db.sv=o.sv;Object.assign(db.settings,o.set);applyGrades(db.settings);dedupeFu();PREV=flat(db);if(!saveLocal())throw new Error('مساحة التخزين ممتلئة');
   const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest('#main'))pendingRender=true;else{applyTheme();render()}
 };
 
