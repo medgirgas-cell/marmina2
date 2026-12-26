@@ -686,7 +686,9 @@ function userStages(u){return stages((u&&u.grades)||[])}
 function userHasStage(u,st){const k=normGr(stageOf(st));if(!k)return false;return !!(u&&(u.grades||[]).some(g=>normGr(stageOf(g))===k))}
 function visStages(){return (typeof secOn==='function'&&secOn()&&typeof ME!=='undefined'&&ME&&ME.role!=='admin'&&(ME.grades||[]).length)?userStages(ME):stages(GR)}
 const GC={'أولى ثانوي':'#2f5597','تانية ثانوي':'#8e44ad','تالتة ثانوي':'#16a085'};
-const fsorted=()=>sorted().filter(s=>!state.gr||stageEq(s.grade,state.gr));
+const curStage=()=>{const v=visStages();return state.gr||(v.length===1?v[0]:'')};
+const curYear=()=>state.yr&&curStage()&&stageEq(state.yr,curStage())?state.yr:'';
+const fsorted=()=>sorted().filter(s=>(!state.gr||stageEq(s.grade,state.gr))&&(!curYear()||s.grade===curYear()));
 let grBadge=s=>{const st=stageOf(s&&s.grade);if(!st)return '';const c=GC[st]||GC[s.grade]||'#6b7385';return `<span class="badge" style="background:${c}22;color:${c}">${esc(st)}</span>`};
 function grChips(){const stL=stages(GR);return `<div class="row noprint" style="margin-top:10px"><span class="muted">المرحلة:</span>${['',...stL].map(g=>`<button class="btn sm ${(!g&&!state.gr)||stageEq(state.gr,g)?'pri':''}" data-act="gr" data-v="${esc(g)}">${esc(g||'الكل')} (${g?sorted().filter(s=>stageEq(s.grade,g)).length:sorted().length})</button>`).join('')}</div>`}
 function bday(s){
@@ -798,7 +800,7 @@ function vStudents(){
   const q=state.q.trim(),dg=dupGroups();
   const list=fsorted().filter(s=>!q||(s.name+' '+(can('contact')?s.phone+' '+s.address:'')).includes(q));
   return (dg.length?`<div class="card noprint" style="background:var(--wab);border-color:var(--wa)"><div class="row sp"><span>⚠ يوجد <b>${dg.length}</b> مجموعة أسماء متشابهة محتملة (قد تكونوا توائم)</span><button class="btn sm pri" data-act="dupRev">مراجعة: دمج أو تجاهل</button></div></div>`:'')+`<div class="card"><div class="row sp"><input id="q" placeholder="🔍 بحث بالاسم أو الرقم أو العنوان" value="${esc(state.q)}" style="flex:1;min-width:200px"><button class="btn pri" data-act="addStudent">+ إضافة مخدوم</button>${can('rep')?'<button class="btn" data-act="cardsAll">🪪 طباعة البطاقات</button>':''}${can('contact')?'<button class="btn" data-act="vcfOpen">📇 جهات الاتصال (VCF)</button>':''}</div>${grChips()}</div>
-  <div class="card"><div class="tw"><table><tr><th>م</th><th>الاسم</th><th>المرحلة</th><th>التليفون</th><th>العنوان</th><th>تواصل</th><th></th></tr>
+  <div class="card"><div class="tw"><table><tr><th>م</th><th>الاسم</th><th>الصف</th><th>التليفون</th><th>العنوان</th><th>تواصل</th><th></th></tr>
   ${list.map((s,i)=>`<tr><td>${i+1}</td><td>${av(s)}<a href="#" data-act="profile" data-id="${s.id}"><b>${esc(s.name)}</b></a>${bdBadge(s)}${s.notes?`<div class="muted">📝 ${esc(s.notes)}</div>`:''}</td><td>${grBadge(s)}</td><td>${can('contact')?esc(s.phone):'—'}</td><td>${can('contact')?esc(s.address):'—'}</td><td>${contact(s)}</td><td><button class="btn sm" data-act="editStudent" data-id="${s.id}">تعديل</button> <button class="btn sm dng" data-act="delStudent" data-id="${s.id}">حذف</button></td></tr>`).join('')}</table></div>
   ${list.length?'':'<div class="empty">لا توجد نتائج</div>'}</div>`;
 }
@@ -849,8 +851,8 @@ function vFu0(){
 function vRep(){
   const ds=sessions(),list=sorted();
   return monthCard()+certCard()+pmCard()+riskRepCard()+servCard()+repCharts()+`<div class="card"><div class="row sp"><h2 style="margin:0">ملخص المخدومين</h2><div class="row noprint"><button class="btn" data-act="csvSum">⬇ ملخص CSV</button><button class="btn" data-act="csvMat">⬇ جدول الحضور CSV</button><button class="btn pri" data-act="xlsx">📊 تصدير Excel</button><button class="btn" data-act="print">🖨 طباعة</button></div></div>
-  <div class="tw" style="margin-top:10px"><table><tr><th>الاسم</th><th>المرحلة</th><th>حضور</th><th>غياب</th><th>النسبة</th><th>ترانيم</th><th>ألحان</th><th>استجابة</th><th>المتوسط /15</th><th>افتقادات</th><th>الحالة</th></tr>
-  ${list.map(s=>{const t=stats(s.id),e=evAvg(s.id),fc=fuCount(s.id);return `<tr><td><a href="#" data-act="profile" data-id="${s.id}">${esc(s.name)}</a></td><td>${esc(stageOf(s.grade||''))}</td><td>${t.p}</td><td>${t.a+t.e}</td><td>${t.pct==null?'—':t.isNew?'جديد ('+t.p+'/'+t.tot+')':t.pct+'%'}</td><td>${f1(e.h)}</td><td>${f1(e.l)}</td><td>${f1(e.r)}</td><td>${e.t==null?'—':`<span class="badge ${gcls(e.t)}">${f1(e.t)}</span>`}</td><td>${fc}</td><td>${t.need?'<span class="badge r">يحتاج افتقاد</span>':t.followed?'<span class="badge g">تم افتقاده</span>':''}</td></tr>`}).join('')}</table></div></div>
+  <div class="tw" style="margin-top:10px"><table><tr><th>الاسم</th><th>المرحلة</th><th>الصف</th><th>حضور</th><th>غياب</th><th>النسبة</th><th>ترانيم</th><th>ألحان</th><th>استجابة</th><th>المتوسط /15</th><th>افتقادات</th><th>الحالة</th></tr>
+  ${list.map(s=>{const t=stats(s.id),e=evAvg(s.id),fc=fuCount(s.id);return `<tr><td><a href="#" data-act="profile" data-id="${s.id}">${esc(s.name)}</a></td><td>${esc(stageOf(s.grade||''))}</td><td>${esc(s.grade||'')}</td><td>${t.p}</td><td>${t.a+t.e}</td><td>${t.pct==null?'—':t.isNew?'جديد ('+t.p+'/'+t.tot+')':t.pct+'%'}</td><td>${f1(e.h)}</td><td>${f1(e.l)}</td><td>${f1(e.r)}</td><td>${e.t==null?'—':`<span class="badge ${gcls(e.t)}">${f1(e.t)}</span>`}</td><td>${fc}</td><td>${t.need?'<span class="badge r">يحتاج افتقاد</span>':t.followed?'<span class="badge g">تم افتقاده</span>':''}</td></tr>`}).join('')}</table></div></div>
   <div class="card"><h2>جدول الحضور</h2>${ds.length?`<div class="tw"><table><tr><th class="stk">الاسم</th>${ds.map(d=>`<th>${fd(d).slice(0,5)}</th>`).join('')}</tr>${list.map(s=>`<tr><td class="stk">${esc(s.name)}</td>${ds.map(d=>{const v=db.att[d][s.id];return `<td><span class="cell ${v||'N'}">${v==='P'?'ح':v==='A'?'غ':v==='E'?'ع':'·'}</span></td>`}).join('')}</tr>`).join('')}</table></div>`:'<div class="empty">لا توجد اجتماعات مسجلة</div>'}</div>`;
 }
 
@@ -1040,7 +1042,8 @@ document.addEventListener('click',e=>{
     case 'gcopym':copyT(gGroupMsg().length&&/\{الاسم\}/.test(gText())?gText().replace(/\s*يا\s*\{الاسم\}/g,'').replace(/\{الاسم\}/g,'').trim():gText());break;
     case 'gcopyn':copyT(gRecips().map(s=>digits(gNum(s))).join('\n'));break;
     case 'greset':G.sent={};G.smsPending=false;render();break;
-    case 'gr':state.gr=t.dataset.v;render();break;
+    case 'gr':state.gr=t.dataset.v;state.yr='';render();break;
+    case 'yr':state.yr=t.dataset.v;render();break;
     case 'evOnly':state.evOnly=!state.evOnly;render();break;
     case 'goFu':state.tab='fu';render();break;
     case 'goAtt':state.att=t.dataset.d;render();break;
@@ -1068,8 +1071,8 @@ document.addEventListener('click',e=>{
       db.settings.appName=$('#sApp').value.trim();
       db.settings.cls=$('#sCls').value.trim()||'مدارس الأحد';db.settings.msg=$('#sMsg').value.trim()||DEF_MSG;db.settings.bmsg=$('#sBm').value.trim()||DEF_BMSG;db.settings.bd=Math.max(1,Math.min(60,+$('#sBd').value||14));save();applyTheme();toast('تم الحفظ')}break;
     case 'exp':expBackup();break;
-    case 'csvStu':dl('المخدومين.csv',csv([['الاسم','المرحلة','التليفون','تليفون ولي الأمر','العنوان','تاريخ الميلاد','ملاحظات']].concat(sorted().map(s=>[s.name,stageOf(s.grade||''),s.phone,s.parentPhone,s.address,s.birth,s.notes]))),'text/csv');break;
-    case 'csvSum':dl('ملخص_المخدومين.csv',csv([['الاسم','المرحلة','حضور','غياب','نسبة الحضور %','ترانيم','ألحان','استجابة','متوسط /15','عدد الافتقادات']].concat(sorted().map(s=>{const t=stats(s.id),e=evAvg(s.id);return [s.name,stageOf(s.grade||''),t.p,t.a+t.e,t.pct==null?'':(t.isNew?'جديد':t.pct),f1(e.h),f1(e.l),f1(e.r),f1(e.t),fuCount(s.id)]}))),'text/csv');break;
+    case 'csvStu':dl('المخدومين.csv',csv([['الاسم','المرحلة','الصف','التليفون','تليفون ولي الأمر','العنوان','تاريخ الميلاد','ملاحظات']].concat(sorted().map(s=>[s.name,stageOf(s.grade||''),s.grade,s.phone,s.parentPhone,s.address,s.birth,s.notes]))),'text/csv');break;
+    case 'csvSum':dl('ملخص_المخدومين.csv',csv([['الاسم','المرحلة','الصف','حضور','غياب','نسبة الحضور %','ترانيم','ألحان','استجابة','متوسط /15','عدد الافتقادات']].concat(sorted().map(s=>{const t=stats(s.id),e=evAvg(s.id);return [s.name,stageOf(s.grade||''),s.grade||'',t.p,t.a+t.e,t.pct==null?'':(t.isNew?'جديد':t.pct),f1(e.h),f1(e.l),f1(e.r),f1(e.t),fuCount(s.id)]}))),'text/csv');break;
     case 'csvMat':{const ds=sessions();dl('جدول_الحضور.csv',csv([['الاسم'].concat(ds.map(fd))].concat(sorted().map(s=>[s.name].concat(ds.map(d=>({P:'حاضر',A:'غائب',E:'بعذر'}[db.att[d][s.id]]||'')))))),'text/csv');break}
     case 'print':window.print();break;
     case 'sample':{if(db.students.length&&!confirm('سيتم إضافة بيانات تجريبية للموجود. متابعة؟'))return;sample();break}
@@ -2277,8 +2280,8 @@ function xlsxBytes(sheets){
 const attWord=v=>({P:'حاضر',A:'غائب',E:'بعذر'}[v]||'');
 function xlsxSheets(){
   const ds=sessions(),L=sorted(),ct=can('contact');
-  const stuRows=[['الاسم','المرحلة'].concat(ct?['التليفون','تليفون ولي الأمر','العنوان']:[]).concat(['تاريخ الميلاد','حضور','غياب','بعذر','نسبة الحضور %','متوسط التقييم /15','عدد الافتقادات'])]
-   .concat(L.map(s=>{const t=stats(s.id),e=evAvg(s.id);return [s.name,stageOf(s.grade||'')].concat(ct?[s.phone||'',s.parentPhone||'',s.address||'']:[]).concat([s.birth||'',t.p,t.a,t.e,t.pct==null?'':(t.isNew?'جديد':t.pct),e.t==null?'':Math.round(e.t*10)/10,fuCount(s.id)])}));
+  const stuRows=[['الاسم','المرحلة','الصف'].concat(ct?['التليفون','تليفون ولي الأمر','العنوان']:[]).concat(['تاريخ الميلاد','حضور','غياب','بعذر','نسبة الحضور %','متوسط التقييم /15','عدد الافتقادات'])]
+   .concat(L.map(s=>{const t=stats(s.id),e=evAvg(s.id);return [s.name,stageOf(s.grade||''),s.grade||''].concat(ct?[s.phone||'',s.parentPhone||'',s.address||'']:[]).concat([s.birth||'',t.p,t.a,t.e,t.pct==null?'':(t.isNew?'جديد':t.pct),e.t==null?'':Math.round(e.t*10)/10,fuCount(s.id)])}));
   const matRows=[['الاسم'].concat(ds.map(fd))].concat(L.map(s=>[s.name].concat(ds.map(d=>attWord((db.att[d]||{})[s.id])))));
   const evRows=[['الاسم','ترانيم','ألحان','استجابة','المتوسط /15','التقدير']].concat(L.map(s=>{const e=evAvg(s.id),r=x=>x==null?'':Math.round(x*10)/10;return [s.name,r(e.h),r(e.l),r(e.r),r(e.t),grade(e.t)]}));
   const fuRows=[['التاريخ','المخدوم','النوع','الطريقة','النتيجة','بواسطة','متابعة قادمة','الحالة']].concat(db.fu.slice().sort((a,b)=>String(b.date||b.sess).localeCompare(String(a.date||a.sess))).map(f=>{const s=stu(f.sid);return [fd(f.date||f.sess||''),s?s.name:'—',(f.kind||(f.sess?'A':'P'))==='A'?'غياب':'دوري',f.method||'',f.result||'',f.byn||'',f.next?fd(f.next):'',f.open?'مفتوح':'تم']}));
@@ -4188,7 +4191,7 @@ function syncGradeColors(){
 function grBadge2(s){
   const st=stageOf(s&&s.grade);if(!st)return '';
   const c=gcOf(st,false),ct=gcOf(st,true);
-  return '<span class="badge grb" style="background:color-mix(in srgb,'+c+' 16%,transparent);color:'+ct+';border:1px solid color-mix(in srgb,'+ct+' 34%,transparent)">'+esc(st)+'</span>';
+  return '<span class="badge grb" style="background:color-mix(in srgb,'+c+' 16%,transparent);color:'+ct+';border:1px solid color-mix(in srgb,'+ct+' 34%,transparent)">'+esc(s.grade)+'</span>';
 }
 grBadge=grBadge2;
 grChips=function(){
@@ -4201,6 +4204,21 @@ grChips=function(){
     const st=on?'background:'+c+';border-color:'+c+';color:#fff;font-weight:700':'border-color:color-mix(in srgb,'+ct+' 45%,var(--bd))';
     return '<button class="btn sm" style="'+st+'" data-act="gr" data-v="'+esc(g)+'"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+(on?'#fff':ct)+'"></i> '+esc(g)+' ('+cnt+')</button>';
   }).join('')+'</div>';
+};
+
+/* الصف داخل المرحلة: فلتر وأعداد */
+const _stageChips=grChips;
+const yearsOf=(st,L)=>[...new Set(GR.concat(L.map(s=>s.grade)).filter(g=>g&&stageEq(g,st)))];
+grChips=function(noYear){
+  const top=_stageChips();if(noYear)return top;
+  const L=sorted(),st=curStage(),n=g=>L.filter(s=>s.grade===g).length;
+  if(st){
+    const ys=yearsOf(st,L);if(ys.length<2)return top;
+    const b=(v,label)=>'<button class="btn sm '+(curYear()===v?'pri':'')+'" data-act="yr" data-v="'+esc(v)+'">'+label+'</button>';
+    return top+'<div class="row noprint" style="margin-top:6px"><span class="muted">الصف:</span>'+b('','الكل ('+L.filter(s=>stageEq(s.grade,st)).length+')')+ys.map(g=>b(g,esc(g)+' ('+n(g)+')')).join('')+'</div>';
+  }
+  const rows=visStages().map(x=>{const ys=yearsOf(x,L);return ys.length<2?'':'<div><b>'+esc(x)+': '+L.filter(s=>stageEq(s.grade,x)).length+'</b> ('+ys.map(g=>esc(g)+' '+n(g)).join(' · ')+')</div>'}).join('');
+  return top+(rows?'<div class="muted noprint" style="margin-top:6px">'+rows+'</div>':'');
 };
 
 /* مزامنة البيانات الإضافية */
@@ -4550,7 +4568,7 @@ function vServants(){
   const tabs=can('svEval')?[['att','✅ الحضور الأسبوعي'],['tasks','📋 المهام والأنشطة'],['sum','📊 التقييم الشامل']]:[['sum','📊 ملخص التزامي']];
   let head='<div class="card"><div class="row sp"><h2 style="margin:0">👔 '+(isSelf?'التزامي ومهامي في الخدمة':'متابعة وتقييم الخدام')+'</h2>'+((t==='att'||t==='tasks')&&can('svEval')?'<div class="row"><label style="margin:0">التاريخ</label><input type="date" id="svDate" value="'+d+'"></div>':'')+'</div>'
     +(tabs.length>1?'<div class="tg" style="margin-top:10px">'+tabs.map(x=>'<button class="'+(t===x[0]?'P on':'')+'" data-act="svT" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>':'')
-    +(ME&&ME.role==='admin'?grChips()+'<p class="muted" style="margin:8px 0 0">الأمين العام لا يُدرَج في حضور أو تقييم الخدام لأنه غير مرتبط بمرحلة ولا يشترك في الأنشطة.</p>':'')+'</div>';
+    +(ME&&ME.role==='admin'?grChips(true)+'<p class="muted" style="margin:8px 0 0">الأمين العام لا يُدرَج في حضور أو تقييم الخدام لأنه غير مرتبط بمرحلة ولا يشترك في الأنشطة.</p>':'')+'</div>';
 
   if(t==='att'&&can('svEval')){
     const rec=(db.sv||(db.sv={}))[d]||{};
@@ -4726,7 +4744,7 @@ vStudents=function(){
   const list=fsorted().filter(s=>!q||(s.name+' '+(s.birth?fd(s.birth)+' '+s.birth:'')+' '+(can('contact')?s.phone+' '+s.address:'')).includes(q));
   return (dg.length?'<div class="card noprint" style="background:var(--wab);border-color:var(--wa)"><div class="row sp"><span>⚠ يوجد <b>'+dg.length+'</b> مجموعة أسماء متشابهة</span><button class="btn sm pri" data-act="dupRev">مراجعة</button></div></div>':'')
     +'<div class="card"><div class="row sp"><input id="q" placeholder="🔍 بحث بالاسم أو الرقم أو العنوان أو الميلاد" value="'+esc(state.q)+'" style="flex:1;min-width:200px"><button class="btn pri" data-act="addStudent">+ إضافة مخدوم</button>'+(can('rep')?'<button class="btn" data-act="cardsAll">🪪 طباعة البطاقات</button>':'')+(can('contact')?'<button class="btn" data-act="vcfOpen">📇 جهات الاتصال (VCF)</button>':'')+'</div>'+grChips()+'</div>'
-    +'<div class="card"><div class="tw"><table><tr><th>م</th><th>الاسم</th><th>المرحلة</th><th>التليفون</th><th>العنوان</th><th>تاريخ الميلاد</th><th>تواصل</th><th></th></tr>'
+    +'<div class="card"><div class="tw"><table><tr><th>م</th><th>الاسم</th><th>الصف</th><th>التليفون</th><th>العنوان</th><th>تاريخ الميلاد</th><th>تواصل</th><th></th></tr>'
     +list.map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+av(s)+'<a href="#" data-act="profile" data-id="'+s.id+'"><b>'+esc(s.name)+'</b></a>'+bdBadge(s)+(s.notes?'<div class="muted">📝 '+esc(s.notes)+'</div>':'')+'</td><td>'+grBadge2(s)+'</td><td>'+(can('contact')?esc(s.phone):'—')+'</td><td>'+(can('contact')?esc(s.address):'—')+'</td><td>'+(s.birth?'🎂 '+fd(s.birth):'')+'</td><td>'+contact(s)+'</td><td><button class="btn sm" data-act="editStudent" data-id="'+s.id+'">تعديل</button> <button class="btn sm dng" data-act="delStudent" data-id="'+s.id+'">حذف</button></td></tr>').join('')
     +'</table></div>'+(list.length?'':'<div class="empty">لا توجد نتائج</div>')+'</div>';
 };
