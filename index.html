@@ -5948,6 +5948,83 @@ setTimeout(_runAutoJobs,1800);setInterval(_runAutoJobs,60000);document.addEventL
 {const t=(!secOn()||ME)?upBd().filter(x=>x.b.days===0):[];if(t.length)setTimeout(()=>toast('🎂 النهاردة عيد ميلاد '+t.map(x=>x.s.name.split(' ')[0]).join(' و ')),700)}
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=1.4.0',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})});
 </script>
+<script>
+/* ===== كشوف البيانات الكاملة (مخدومين وخدام) ===== */
+(function(){
+  const EXTRA=[['uAddr','addr','العنوان','text'],['uBirth','birth','تاريخ الميلاد','date'],['uConf','conf','أب الاعتراف','text'],['uJob','job','المؤهل / العمل','text']];
+  const allowed=()=>can('rep')||can('cfg')||can('stageCfg');
+  const seeServ=()=>can('cfg')||can('stageCfg')||can('svEval');
+  const btn='<button class="btn pri" data-ro="open">📋 كشف البيانات الكامل</button>';
+  const bar=()=>allowed()?'<div class="card noprint"><div class="row sp"><span>طباعة أو تصدير أسماء وبيانات المخدومين والخدام</span>'+btn+'</div></div>':'';
+  const _st=vStudents;vStudents=function(){return bar()+_st.apply(this,arguments)};
+  const _rp=vRep;vRep=function(){return bar()+_rp.apply(this,arguments)};
+  const _sv=vServants;vServants=function(){return bar()+_sv.apply(this,arguments)};
+
+  /* بيانات إضافية للخادم تُحفظ مع المستخدم وتتزامن معه */
+  const _uf=userForm;userForm=function(id){
+    _uf.apply(this,arguments);
+    const go=$('#uGo');if(!go)return;
+    const u=(id&&db.users.find(x=>x.id===id))||{};
+    go.parentElement.insertAdjacentHTML('beforebegin','<div class="fg" style="margin-top:10px">'+EXTRA.map(f=>'<div><label>'+f[2]+'</label><input id="'+f[0]+'" type="'+f[3]+'" value="'+esc(u[f[1]]||'')+'"></div>').join('')+'</div>');
+  };
+  const _us=userSave;userSave=async function(id){
+    if(!$('#uAddr'))return _us.apply(this,arguments);
+    const vals=EXTRA.map(f=>[f[1],$('#'+f[0]).value.trim()]),un=$('#uU').value.trim(),marker=$('#uAddr');
+    await _us.apply(this,arguments);
+    if(marker.isConnected&&$('#modal').classList.contains('on'))return; /* لم يتم الحفظ */
+    const u=db.users.find(x=>id?x.id===id:nu(x.un)===nu(un));if(!u)return;
+    vals.forEach(([k,v])=>{if(v)u[k]=v;else delete u[k]});
+    save();render();
+  };
+
+  const age=b=>{if(!b)return '';const d=new Date(b),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;return a>=0?a:''};
+  const tel=v=>can('contact')?(v||''):'—';
+
+  function data(o){
+    const inSt=g=>!o.st||stageEq(g,o.st),out=[];
+    if(o.who!=='serv'){
+      let l=sorted().filter(s=>inSt(s.grade||''));
+      if(o.miss)l=l.filter(s=>!s.phone&&!s.parentPhone||!s.address||!s.birth);
+      l.sort((a,b)=>GR.indexOf(a.grade)-GR.indexOf(b.grade)||a.name.localeCompare(b.name,'ar'));
+      out.push({name:'المخدومون',rows:[['م','الاسم','المرحلة','الصف','النوع','تاريخ الميلاد','السن','التليفون','تليفون ولي الأمر','العنوان','نسبة الحضور','ملاحظات']]
+        .concat(l.map((s,i)=>{const t=stats(s.id);return [i+1,s.name,stageOf(s.grade||''),s.grade||'',s.sex==='M'?'ذكر':s.sex==='F'?'أنثى':'',s.birth?fd(s.birth):'',age(s.birth),tel(s.phone),tel(s.parentPhone),tel(s.address),t.pct==null?'':t.pct+'%',s.notes||'']}))});
+    }
+    if(o.who!=='stu'&&seeServ()){
+      let l=(db.users||[]).filter(u=>u.on!==false&&u.role!=='viewer'&&uInMyStage(u)&&(!o.st||userHasStage(u,o.st)));
+      if(o.miss)l=l.filter(u=>!u.ph||!u.addr||!u.birth);
+      l.sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      out.push({name:'الخدام',rows:[['م','الاسم','الدور','المرحلة','الموبايل','العنوان','تاريخ الميلاد','السن','أب الاعتراف','المؤهل / العمل']]
+        .concat(l.map((u,i)=>[i+1,u.name,isGenAdmin(u)?'الأمين العام':(ROLES[u.role]||''),userStages(u).join('، '),tel(u.ph),tel(u.addr),u.birth?fd(u.birth):'',age(u.birth),u.conf||'',u.job||'']))});
+    }
+    return out;
+  }
+
+  function dialog(){
+    const who=[['stu','المخدومين']].concat(seeServ()?[['serv','الخدام'],['all','المخدومين والخدام']]:[]);
+    const mine=secOn()&&ME&&ME.role!=='admin'&&(ME.grades||[]).length?userStages(ME):stages(GR);
+    openM('<div class="row sp"><h2 style="margin:0">📋 كشف البيانات الكامل</h2><button class="btn sm" data-act="closeM">✕</button></div>'
+      +'<div class="fg" style="margin-top:10px"><div><label>الكشف</label><select id="roW">'+who.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select></div>'
+      +'<div><label>المرحلة</label><select id="roS"><option value="">كل المراحل المتاحة</option>'+mine.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select></div></div>'
+      +'<label style="display:flex;gap:6px;margin:10px 0;color:var(--tx)"><input type="checkbox" id="roM"> البيانات الناقصة فقط (تليفون أو عنوان أو تاريخ ميلاد)</label>'
+      +'<div class="row"><button class="btn pri" data-ro="print">🖨 معاينة وطباعة</button><button class="btn" data-ro="xlsx">📊 تصدير Excel</button></div>');
+  }
+
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('[data-ro]');if(!b)return;
+    if(!allowed()){toast('🔒 غير مسموح');return}
+    const a=b.dataset.ro;if(a==='open')return dialog();
+    const o={who:$('#roW').value,st:$('#roS').value,miss:$('#roM').checked},sh=data(o);
+    if(!sh.some(s=>s.rows.length>1)){toast('لا توجد بيانات');return}
+    if(a==='xlsx'){dl('كشف_البيانات_'+today()+'.xlsx',xlsxBytes(sh),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');return}
+    closeM();
+    const html=sh.map((s,n)=>'<section class="roS"'+(n?' style="break-before:page"':'')+'><h2>كشف بيانات '+(s.name==='الخدام'?s.name:'المخدومين')+(o.st?' — '+esc(o.st):'')+'</h2><div>العدد: '+(s.rows.length-1)+' — بتاريخ '+fd(today())+'</div><table class="roT"><thead><tr>'+s.rows[0].map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+s.rows.slice(1).map(r=>'<tr>'+r.map(c=>'<td>'+esc(String(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>').join('');
+    showPrt('كشف البيانات الكامل',html);
+    let p=$('#pgl');if(!p){p=document.createElement('style');p.id='pgl';document.head.appendChild(p)}
+    p.textContent='@page{size:A4 landscape;margin:8mm}#prt .roS{color:#000;background:#fff}#prt .roT{width:100%;border-collapse:collapse;font-size:10.5px;margin:6px 0 14px}#prt .roT th,#prt .roT td{border:1px solid #555;padding:3px 4px;text-align:right;color:#000}#prt .roT th{background:#eee}#prt .roT tr{break-inside:avoid}';
+  });
+  render();
+})();
+</script>
 <script type="module" src="auth.js"></script>
 </body>
 </html>
