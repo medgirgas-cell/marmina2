@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest?v=1.4.0">
+<link rel="manifest" href="manifest.webmanifest?v=1.5.0">
 <script src="qrcode.js" defer></script>
 <script src="jsQR.js" defer></script>
 <style>.idc{position:relative}</style>
@@ -661,7 +661,7 @@ function dupReview(){
 }
 
 /* ---------- grade + birthday ---------- */
-const GR=['حضانة 1','حضانة 2','أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي'];
+const GR=['Baby Class','KG1','KG2','أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي'];
 const GR_DEF=GR.slice();
 const DEF_APP_TITLE='خدمة مدارس الأحد - جمعية مارمينا والبابا كيرلس';
 const isLegacyAppName=n=>/(شباب\s*ثانوي|اجتماع\s*ثانوي|خدمه\s*ثانوي|خدمة\s*ثانوي)/.test(String(n||''));
@@ -909,7 +909,7 @@ function vMsg(){
 function vSetAdmin(){
   return `<div class="card"><h2>الإعدادات</h2><div class="f"><label>اسم الفصل / الاجتماع</label><input id="sCls" value="${esc(db.settings.cls)}"></div>
   <div class="f"><label>اسم النظام (يظهر في العنوان وشاشة الدخول، واتركه فارغًا للاسم التلقائي)</label><input id="sApp" value="${esc(db.settings.appName||'')}" placeholder="خدمة مدارس الأحد - جمعية مارمينا والبابا كيرلس"></div>
-  <div class="f"><label>الفصول والصفوف (كل فصل في سطر لإدخال المخدومين والترحيل السنوي — وتظهر مجمَّعة تلقائيًا كـ 4 مراحل في باقي الصفحات: حضانة، أولى وتانية، تالتة ورابعة، خامسة وسادسة)</label><textarea id="sGr" rows="4">${esc(GR.join('\n'))}</textarea></div>
+  <div class="f"><label>الفصول والصفوف (كل فصل في سطر لإدخال المخدومين والترحيل السنوي — وتظهر مجمَّعة تلقائيًا كـ 6 مراحل في باقي الصفحات: Baby Class، KG1، KG2، أولى وتانية، تالتة ورابعة، خامسة وسادسة)</label><textarea id="sGr" rows="4">${esc(GR.join('\n'))}</textarea></div>
   <div class="f"><label>نص رسالة الافتقاد (استخدم {الاسم} لإدراج الاسم الأول)</label><textarea id="sMsg">${esc(db.settings.msg)}</textarea></div>
   <div class="f"><label>نص رسالة التهنئة بعيد الميلاد (استخدم {الاسم})</label><textarea id="sBm">${esc(db.settings.bmsg||DEF_BMSG)}</textarea></div>
   <div class="f"><label>التذكير بعيد الميلاد قبلها بـ (يوم)</label><input type="number" id="sBd" min="1" max="60" value="${bdWin()}" style="width:110px"></div>
@@ -1983,7 +1983,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- إصدار النظام والتحديث بضغطة ---------- */
-const APP_VER='1.4.0',APP_DATE='2026-12-25';
+const APP_VER='1.5.0',APP_DATE='2026-12-29';
 let UPD=null,_uc=0;
 async function updCheck(manual){
   if(!/^https?:$/.test(location.protocol)){if(manual)toast('الفحص يعمل من رابط الموقع فقط');return false}
@@ -5272,7 +5272,7 @@ document.addEventListener('click',e=>{
       +' • <span>الاطلاع: <b>الأمين العام + أمين المرحلة + أمين صندوق المرحلة</b></span>';
     const quickAppt=(secOn()&&canCashManage(g)&&g!==CASH_GEN)?' <button class="btn sm" data-act="goCashSet">⚙ تعيين/تغيير أمين الصندوق</button>':'';
     return (secOn()&&ME&&ME.role==='admin'?cashAllOverviewCard(g):'')
-      +'<div class="card"><div class="row sp"><h2 style="margin:0">💰 صندوق مرحلة: '+esc(cashGrLbl(g))+'</h2><span class="row">'+quickAppt+'<button class="btn" data-act="cashPrint">🖨 طباعة كشف الحساب</button><button class="btn" data-act="cashCsv">⬇ تصدير CSV</button></span></div>'+grBar+(who?'<p class="muted" style="margin:8px 0 0;line-height:1.7">'+who+'</p>':'')+'</div>'
+      +'<div class="card"><div class="row sp"><h2 style="margin:0">💰 صندوق: '+esc(cashGrLbl(g))+'</h2><span class="row">'+quickAppt+'<button class="btn" data-act="cashPrint">🖨 طباعة كشف الحساب</button><button class="btn" data-act="cashCsv">⬇ تصدير CSV</button></span></div>'+grBar+(who?'<p class="muted" style="margin:8px 0 0;line-height:1.7">'+who+'</p>':'')+'</div>'
       +'<div class="card"><h3 style="margin-top:0">➕ تسجيل حركة في صندوق '+esc(cashGrLbl(g))+'</h3>'
       +'<div class="fg"><div><label>التاريخ</label><input type="date" id="cashD" value="'+today()+'"></div>'
       +'<div><label>النوع</label><select id="cashK"><option value="in">💵 وارد (إيراد)</option><option value="out">💸 مصروف</option></select></div>'
@@ -5946,7 +5946,7 @@ try{if(new URLSearchParams(location.search).get('tab')==='fu'){state.tab='fu';re
 const _runAutoJobs=()=>{autoAbsent();autoDistributeFu(false);fuNotifCheck(false)};
 setTimeout(_runAutoJobs,1800);setInterval(_runAutoJobs,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)_runAutoJobs()});
 {const t=(!secOn()||ME)?upBd().filter(x=>x.b.days===0):[];if(t.length)setTimeout(()=>toast('🎂 النهاردة عيد ميلاد '+t.map(x=>x.s.name.split(' ')[0]).join(' و ')),700)}
-if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=1.4.0',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})});
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=1.5.0',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})});
 </script>
 <script>
 /* ===== كشوف البيانات الكاملة (مخدومين وخدام) ===== */
@@ -6023,6 +6023,59 @@ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventLis
     p.textContent='@page{size:A4 landscape;margin:8mm}#prt .roS{color:#000;background:#fff}#prt .roT{width:100%;border-collapse:collapse;font-size:10.5px;margin:6px 0 14px}#prt .roT th,#prt .roT td{border:1px solid #555;padding:3px 4px;text-align:right;color:#000}#prt .roT th{background:#eee}#prt .roT tr{break-inside:avoid}';
   });
   render();
+})();
+</script>
+<script>
+/* ===== 1.5.0: Baby Class / KG1 / KG2 + الدمج التلقائي للسجلات المتطابقة ===== */
+(function(){
+  const KG=['Baby Class','KG1','KG2'],OLD='حضانة';
+  const kgName=s=>KG.find(k=>k.replace(/\s/g,'').toLowerCase()===String(s||'').replace(/\s/g,'').toLowerCase());
+  const oldGrade=g=>{const n=normGr(g);return /^حضانه ?[1١]$/.test(n)?'KG1':/^حضانه ?[2٢]$/.test(n)?'KG2':g};
+  const _so=stageOf;stageOf=function(g){return kgName(g)||_so(g)};
+  const _gi=grIdx;grIdx=function(g){const k=KG.indexOf(kgName(g));return k<0?_gi(g):[0,1,7][k]};
+  const fixList=l=>KG.concat((l||[]).map(oldGrade).filter(g=>!kgName(g)&&normGr(g)!=='حضانه'));
+  const _ag=applyGrades;applyGrades=function(st){_ag(st);const l=fixList(GR);GR.length=0;l.forEach(x=>GR.push(x))};
+
+  function migrate(){
+    let n=0;const set=db.settings||{};
+    if(Array.isArray(set.grades)&&set.grades.length){const l=fixList(set.grades);if(l.join('|')!==set.grades.join('|')){set.grades=l;n++}}
+    applyGrades(set);
+    (db.students||[]).concat(db.alum?Object.values(db.alum):[]).forEach(s=>{const g=s&&s.grade&&oldGrade(s.grade);if(g&&g!==s.grade){s.grade=g;n++}});
+    /* خادم كان مسجلاً على الحضانة كلها: يأخذ المستويات الثلاثة */
+    (db.users||[]).forEach(u=>{const l=u.grades||[];if(l.some(g=>normGr(g).startsWith('حضانه'))){u.grades=[...new Set(l.flatMap(g=>normGr(g).startsWith('حضانه')?KG:[g]))];n++}});
+    /* بيانات الحضانة القديمة (خطة، صندوق، ألوان) تنتقل إلى KG1 */
+    const move=(o,from,to)=>{if(o&&o[from]!==undefined){if(o[to]===undefined)o[to]=o[from];else if(typeof o[to]==='object')o[to]=Object.assign({},o[from],o[to]);delete o[from];n++}};
+    [db.plang,set.cashByGr,set.cashByGrMeta,set.gradeColors].forEach(o=>move(o,OLD,'KG1'));
+    const c=db.cash||{};
+    Object.keys(c).forEach(k=>{const x=c[k];if(x&&x.gr===OLD){x.gr='KG1';n++}if(x&&x.adjGr===OLD){x.adjGr='KG1';n++}if(k.startsWith('close_'+OLD+'_'))move(c,k,k.replace(OLD,'KG1'))});
+    return n;
+  }
+
+  /* دمج تلقائي: كل البيانات المدخلة متطابقة (الصورة لا تُقارن) */
+  const sig=s=>(s.phone||s.parentPhone||s.birth)?JSON.stringify([nName(s.name),nPhone(s.phone||''),nPhone(s.parentPhone||''),s.birth||'',s.sex||'',normGr(s.grade),nName(s.address),String(s.notes||'').trim()]):'';
+  function autoMerge(){
+    const seen={},pairs=[];
+    db.students.slice().sort((a,b)=>String(a.added||'').localeCompare(String(b.added||''))||String(a.id).localeCompare(String(b.id))).forEach(s=>{
+      const k=sig(s);if(!k)return;const p=seen[k];
+      if(!p){seen[k]=s;return}
+      if(!isNoDup(p.id,s.id))pairs.push([p,s]);
+    });
+    if(!pairs.length)return 0;
+    snapBefore('دمج تلقائي لسجلات متطابقة');
+    pairs.forEach(([p,o])=>{
+      if(!p.photo&&o.photo)p.photo=o.photo;
+      Object.values((db.gf&&db.gf.log)||{}).forEach(x=>{if(x.sid===o.id)x.sid=p.id});
+      mergeInto(p.id,o.id);logEv('دمج تلقائي: '+p.name);
+    });
+    return pairs.length;
+  }
+
+  function run(){
+    const a=migrate(),b=autoMerge();
+    if(a||b){save();render();if(b)toast('تم دمج '+b+' سجل مكرر تلقائيًا ✓')}
+  }
+  const _af=applyFlat;applyFlat=function(mf){_af.apply(this,arguments);run()};
+  run();render();
 })();
 </script>
 <script type="module" src="auth.js"></script>
